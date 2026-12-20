@@ -1,0 +1,326 @@
+/* =========================================================================
+   IBEX // AETHER RK-2038 — Holographic Assistant Overlay & HUD
+   Matches sterile Detroit: Become Human porcelain/cyan crystal-glass tokens
+   ========================================================================= */
+
+.ibex-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  pointer-events: none;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 20px 26px 24px;
+  overflow: hidden;
+}
+
+.ibex-overlay.ibex-hidden {
+  display: none !important;
+  pointer-events: none !important;
+}
+
+/* Subtle dark-cyan radial contrast halo so porcelain-white Fresnel rims pop on light glass */
+.ibex-overlay::before {
+  content: '';
+  position: fixed;
+  right: 16px;
+  bottom: 0;
+  width: 440px;
+  height: 500px;
+  background: radial-gradient(
+    ellipse 58% 62% at 54% 58%,
+    rgba(6, 36, 58, 0.28) 0%,
+    rgba(0, 119, 182, 0.14) 44%,
+    rgba(0, 184, 240, 0.04) 70%,
+    rgba(0, 184, 240, 0) 100%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+#ibex-hologram-canvas {
+  position: fixed;
+  right: 14px;
+  bottom: 0;
+  width: 440px;
+  height: 520px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+#ibex-hud-layer {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  margin-right: 10px;
+  margin-bottom: 6px;
+  max-width: 390px;
+  pointer-events: none;
+}
+
+/* Radial 10-second active window countdown ring */
+.ibex-emitter-ring {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(240, 250, 255, 0.56);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    0 6px 24px rgba(0, 119, 182, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  opacity: 0;
+  transform: scale(0.9);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.ibex-emitter-ring.visible {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.ibex-timer-svg {
+  width: 66px;
+  height: 66px;
+  transform: rotate(-90deg);
+}
+
+.ibex-timer-track {
+  fill: none;
+  stroke: rgba(0, 119, 182, 0.16);
+  stroke-width: 5.5;
+}
+
+.ibex-timer-progress {
+  fill: none;
+  stroke: #00b8f0;
+  stroke-width: 5.5;
+  stroke-linecap: round;
+  stroke-dasharray: 339.292;
+  stroke-dashoffset: 0;
+  filter: drop-shadow(0 0 4px rgba(56, 217, 255, 0.7));
+  transition: stroke 0.2s ease;
+}
+
+.ibex-emitter-ring.paused .ibex-timer-progress {
+  stroke: #f59e0b;
+}
+
+.ibex-emitter-ring.urgent .ibex-timer-progress {
+  stroke: #f43f5e;
+}
+
+#ibex-timer-label {
+  position: absolute;
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #0b1c2c;
+}
+
+/* Frosted crystal-glass HUD pills */
+.ibex-glass-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.72), rgba(226, 245, 255, 0.56));
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    0 8px 26px rgba(11, 28, 44, 0.12),
+    0 0 0 1px rgba(0, 180, 230, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  color: #0b1c2c;
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.ibex-led-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #00d4ff;
+  box-shadow: 0 0 8px #00d4ff, 0 0 14px rgba(0, 212, 255, 0.65);
+  flex-shrink: 0;
+  animation: ibexLedPulse 1.8s ease-in-out infinite;
+}
+
+.ibex-led-dot.speaking {
+  background: #ffffff;
+  box-shadow: 0 0 10px #ffffff, 0 0 16px #38d9ff;
+}
+
+.ibex-led-dot.capturing {
+  background: #00e5ff;
+  box-shadow: 0 0 10px #00e5ff, 0 0 18px rgba(0, 229, 255, 0.85);
+}
+
+.ibex-led-dot.processing {
+  background: #ffaa00;
+  box-shadow: 0 0 10px #ffaa00, 0 0 16px rgba(255, 170, 0, 0.7);
+}
+
+.ibex-led-dot.warn {
+  background: #f43f5e;
+  box-shadow: 0 0 10px #f43f5e;
+}
+
+@keyframes ibexLedPulse {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(1.22); opacity: 1; }
+}
+
+#ibex-caption-bar {
+  border-radius: 12px;
+  padding: 9px 14px;
+  max-width: 360px;
+  font-family: var(--font-sans, 'Inter', sans-serif);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 1.4;
+  text-align: right;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+#ibex-caption-bar.ibex-caption-hidden {
+  opacity: 0;
+  transform: translateY(6px);
+  pointer-events: none;
+}
+
+#ibex-caption-bar.ibex-caption-warn {
+  border-color: rgba(244, 63, 94, 0.45);
+  color: #9f1239;
+}
+
+.ibex-tactical-btn {
+  pointer-events: auto;
+  cursor: pointer;
+  padding: 6px 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(0, 153, 204, 0.42);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.76), rgba(224, 244, 255, 0.62));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #0b1c2c;
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  box-shadow: 0 4px 16px rgba(0, 119, 182, 0.14);
+  transition: all 0.18s ease;
+}
+
+.ibex-tactical-btn:hover {
+  border-color: #00b8f0;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 0 14px rgba(56, 217, 255, 0.45);
+  transform: translateY(-1px);
+}
+
+/* Persistent floating standby trigger button */
+.ibex-wake-fab {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 8900;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 16px 9px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.68), rgba(224, 245, 255, 0.48));
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow:
+    0 8px 28px rgba(0, 119, 182, 0.18),
+    0 0 0 1px rgba(0, 184, 240, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  cursor: pointer;
+  color: #0b1c2c;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+}
+
+.ibex-wake-fab:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 12px 32px rgba(0, 153, 204, 0.28),
+    0 0 0 1.5px rgba(0, 184, 240, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+}
+
+.ibex-wake-fab.ibex-fab-hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.88);
+}
+
+.ibex-fab-ring {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2.4px solid #00b8f0;
+  box-shadow: 0 0 8px rgba(56, 217, 255, 0.85), inset 0 0 4px rgba(56, 217, 255, 0.5);
+  position: relative;
+}
+
+.ibex-fab-ring::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 1.2px dashed rgba(0, 153, 204, 0.55);
+  animation: ibexSpin 8s linear infinite;
+}
+
+@keyframes ibexSpin {
+  to { transform: rotate(360deg); }
+}
+
+.ibex-fab-label {
+  font-family: var(--font-display, 'Exo 2', sans-serif);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: #0077b6;
+}
+
+/* Subtle cyan highlight pulse when Ibex adds an entry to a horizon card */
+.ibex-flash-highlight {
+  animation: ibexHorizonFlash 1.5s ease-out;
+}
+
+@keyframes ibexHorizonFlash {
+  0% {
+    box-shadow: 0 0 0 2px rgba(56, 217, 255, 0.95), 0 0 28px rgba(0, 184, 240, 0.55);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(56, 217, 255, 0), 0 0 0 rgba(0, 184, 240, 0);
+  }
+}
+
+@media (max-width: 900px) {
+  #ibex-hologram-canvas,
+  .ibex-overlay::before {
+    width: 320px;
+    height: 390px;
+    right: 4px;
+  }
+}

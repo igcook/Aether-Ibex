@@ -1,0 +1,4233 @@
+<!DOCTYPE html>
+<html lang="en" data-atmosphere="cyberlife">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AETHER // RK-2038 — Whole-Year Spatial Planner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/ibex-overlay.css" />
+  <style>
+    /* =========================================================================
+       AETHER // RK-2038 — LIGHT, AIRY, CINEMATIC SCI-FI DESIGN TOKENS
+       ========================================================================= */
+    :root {
+      --bg-top: #dff1ff;
+      --bg-mid: #cbe7fc;
+      --bg-bot: #eef7ff;
+
+      --glass-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.28), rgba(235, 248, 255, 0.16));
+      --glass-bg-strong: rgba(240, 250, 255, 0.36);
+      --glass-bg-solid: rgba(245, 252, 255, 0.44);
+      --glass-border: rgba(255, 255, 255, 0.65);
+      --glass-cyan-line: rgba(0, 180, 230, 0.28);
+      --glass-border-hi: rgba(0, 184, 240, 0.68);
+      --bevel-white: rgba(255, 255, 255, 0.88);
+
+      --cyan: #0077b6;
+      --cyan-bright: #0099cc;
+      --cyan-glow: #38d9ff;
+      --cyan-soft: rgba(0, 184, 240, 0.14);
+      --cyan-soft-hi: rgba(0, 184, 240, 0.24);
+
+      --steel-dark: #0b1c2c;
+      --steel-mid: #27445d;
+      --steel-muted: #4b6982;
+
+      --amber: #d97706;
+      --amber-soft: rgba(245, 158, 11, 0.16);
+      --crimson: #e11d48;
+      --crimson-soft: rgba(244, 63, 94, 0.15);
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.15);
+
+      --shadow-glass: 0 12px 34px rgba(11, 28, 44, 0.07), 0 0 0 1px var(--glass-cyan-line);
+      --shadow-elevated: 0 18px 48px rgba(11, 28, 44, 0.12), 0 0 0 1px rgba(0, 184, 240, 0.42);
+      --text-crisp: 0 1px 8px rgba(255, 255, 255, 0.88);
+
+      --font-hud: 'Rajdhani', 'Exo 2', sans-serif;
+      --font-display: 'Exo 2', 'Inter', sans-serif;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+      --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+      --hud-h: 58px;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 6px;
+    }
+
+    /* 3-Way Light & Airy Atmosphere Themes */
+    html[data-atmosphere="utopia"] {
+      --bg-top: #b8e6ff;
+      --bg-mid: #daf3ff;
+      --bg-bot: #fff8e8;
+      --glass-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.24), rgba(230, 247, 255, 0.14));
+      --glass-border: rgba(255, 255, 255, 0.68);
+    }
+    html[data-atmosphere="sterile"] {
+      --bg-top: #f4f9ff;
+      --bg-mid: #eaf3fb;
+      --bg-bot: #ffffff;
+      --glass-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.36), rgba(242, 248, 255, 0.22));
+      --glass-border: rgba(255, 255, 255, 0.78);
+    }
+
+    /* 3-Way Light & Airy Atmosphere Themes */
+    html[data-atmosphere="utopia"] {
+      --bg-top: #cfefff;
+      --bg-mid: #e6f6ff;
+      --bg-bot: #fffaf0;
+      --glass-bg: rgba(255, 255, 255, 0.52);
+      --glass-border: rgba(14, 165, 233, 0.26);
+    }
+    html[data-atmosphere="sterile"] {
+      --bg-top: #fafcff;
+      --bg-mid: #f3f7fb;
+      --bg-bot: #ffffff;
+      --glass-bg: rgba(255, 255, 255, 0.72);
+      --glass-border: rgba(148, 163, 184, 0.30);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: linear-gradient(155deg, var(--bg-top) 0%, var(--bg-mid) 52%, var(--bg-bot) 100%);
+      color: var(--steel-dark);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+      transition: background 0.6s ease;
+    }
+
+    button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+    button { cursor: pointer; border: none; background: transparent; padding: 0; }
+
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(0, 149, 217, 0.25); border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(0, 184, 240, 0.55); }
+
+    /* =========================================================================
+       60FPS LIVING MULTI-LAYER DYNAMIC CANVAS & LASER SCANLINE
+       ========================================================================= */
+    #sciFiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .laser-scanline {
+      position: fixed;
+      left: 0;
+      right: 0;
+      height: 3px;
+      top: -12px;
+      background: linear-gradient(90deg, transparent 0%, rgba(0, 184, 240, 0.5) 20%, #ffffff 50%, rgba(0, 184, 240, 0.5) 80%, transparent 100%);
+      box-shadow: 0 0 26px 6px rgba(0, 184, 240, 0.48), 0 0 70px 14px rgba(255, 255, 255, 0.95);
+      z-index: 250;
+      pointer-events: none;
+      opacity: 0;
+    }
+    .laser-scanline.down { animation: scanDown 720ms var(--ease-expo) forwards; }
+    .laser-scanline.up { animation: scanUp 720ms var(--ease-expo) forwards; }
+    @keyframes scanDown {
+      0% { top: 0%; opacity: 0; }
+      15% { opacity: 1; }
+      85% { opacity: 0.9; }
+      100% { top: 100%; opacity: 0; }
+    }
+    @keyframes scanUp {
+      0% { top: 100%; opacity: 0; }
+      15% { opacity: 1; }
+      85% { opacity: 0.9; }
+      100% { top: 0%; opacity: 0; }
+    }
+
+    /* =========================================================================
+       CINEMATIC HOLOGRAPHIC BOOT SEQUENCE OVERLAY (1.3s, SKIPPABLE)
+       ========================================================================= */
+    #bootOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 300;
+      background: radial-gradient(circle at center, rgba(255, 255, 255, 0.92) 0%, rgba(223, 240, 253, 0.96) 100%);
+      backdrop-filter: blur(26px);
+      -webkit-backdrop-filter: blur(26px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      cursor: pointer;
+      transition: opacity 500ms var(--ease-expo), transform 500ms var(--ease-expo);
+    }
+    #bootOverlay.done {
+      opacity: 0;
+      transform: scale(1.08);
+      pointer-events: none;
+    }
+
+    .boot-core {
+      position: relative;
+      width: 190px;
+      height: 190px;
+      display: grid;
+      place-items: center;
+    }
+    .boot-core svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+    .boot-hex-brackets {
+      transform-origin: 95px 95px;
+      animation: spinSlow 14s linear infinite;
+    }
+    .boot-ring-progress {
+      stroke-dasharray: 377;
+      stroke-dashoffset: 377;
+      transform-origin: 95px 95px;
+      transform: rotate(-90deg);
+      animation: bootSweep 1.15s var(--ease-expo) forwards;
+    }
+    @keyframes bootSweep {
+      to { stroke-dashoffset: 0; }
+    }
+    @keyframes spinSlow { to { transform: rotate(360deg); } }
+    @keyframes spinReverse { to { transform: rotate(-360deg); } }
+
+    .boot-title {
+      font-family: var(--font-hud);
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.34em;
+      color: var(--steel-dark);
+      text-indent: 0.34em;
+    }
+    .boot-title span { color: var(--cyan); }
+    .boot-status {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      color: var(--cyan);
+    }
+    .boot-skip {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: var(--steel-muted);
+      letter-spacing: 0.12em;
+      margin-top: 6px;
+    }
+
+    /* =========================================================================
+       FROSTED CRYSTAL GLASS PANELS + SPECULAR CURSOR SHEEN + 6PX HUD BRACKETS
+       ========================================================================= */
+    .holo-frame {
+      position: relative;
+      background: var(--glass-bg);
+      backdrop-filter: blur(8px) saturate(140%);
+      -webkit-backdrop-filter: blur(8px) saturate(140%);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-glass), inset 0 1px 0 var(--bevel-white);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+    }
+    .holo-frame::before {
+      /* Cursor-tracking specular glass sheen */
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0;
+      background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.45), rgba(56, 217, 255, 0.12) 40%, transparent 72%);
+      transition: opacity 0.25s ease;
+    }
+    .holo-frame:hover::before { opacity: 1; }
+    .holo-frame:hover {
+      border-color: var(--glass-border-hi);
+      box-shadow: var(--shadow-elevated), inset 0 1px 0 var(--bevel-white);
+    }
+
+    /* 6px Glowing Cyan HUD Corner Brackets */
+    .hud-corners {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 4;
+      border-radius: inherit;
+    }
+    .hud-corners i {
+      position: absolute;
+      width: 7px;
+      height: 7px;
+      border-color: rgba(0, 184, 240, 0.65);
+      border-style: solid;
+      border-width: 0;
+      transition: border-color 0.2s;
+    }
+    .hud-corners i:nth-child(1) { top: 4px; left: 4px; border-top-width: 1.5px; border-left-width: 1.5px; }
+    .hud-corners i:nth-child(2) { top: 4px; right: 4px; border-top-width: 1.5px; border-right-width: 1.5px; }
+    .hud-corners i:nth-child(3) { bottom: 4px; left: 4px; border-bottom-width: 1.5px; border-left-width: 1.5px; }
+    .hud-corners i:nth-child(4) { bottom: 4px; right: 4px; border-bottom-width: 1.5px; border-right-width: 1.5px; }
+    .holo-frame:hover .hud-corners i { border-color: var(--cyan-bright); }
+
+    /* =========================================================================
+       APP SHELL & TOP TELEMETRY HUD BAR
+       ========================================================================= */
+    .app-shell {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      opacity: 0;
+      transform: perspective(1200px) translateZ(-40px) scale(0.98);
+      transition: opacity 650ms var(--ease-expo), transform 650ms var(--ease-expo);
+    }
+    .app-shell.revealed {
+      opacity: 1;
+      transform: perspective(1200px) translateZ(0) scale(1);
+    }
+
+    .top-hud {
+      height: var(--hud-h);
+      min-height: var(--hud-h);
+      margin: 10px 14px 0;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.30), rgba(235, 248, 255, 0.18));
+      backdrop-filter: blur(10px) saturate(145%);
+      -webkit-backdrop-filter: blur(10px) saturate(145%);
+      border: 1px solid var(--glass-border);
+      border-radius: 14px;
+      box-shadow: var(--shadow-glass), inset 0 1px 0 var(--bevel-white);
+      z-index: 60;
+      user-select: none;
+      text-shadow: var(--text-crisp);
+    }
+
+    .hud-left, .hud-center, .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Interactive Android LED Status Ring (Bio-Temporal Core) */
+    .led-core-btn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 12px 4px 5px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.24);
+      border: 1px solid var(--glass-border);
+      box-shadow: inset 0 1px 0 var(--bevel-white), 0 0 0 1px var(--glass-cyan-line);
+      transition: all 0.22s var(--ease-expo);
+    }
+    .led-core-btn:hover {
+      background: rgba(255, 255, 255, 0.48);
+      border-color: var(--cyan-bright);
+      box-shadow: 0 0 18px rgba(0, 184, 240, 0.28);
+    }
+    .led-core-btn:hover {
+      background: rgba(255, 255, 255, 0.94);
+      border-color: var(--cyan-bright);
+      box-shadow: 0 0 18px rgba(0, 184, 240, 0.24);
+    }
+    .led-ring-wrap {
+      width: 34px;
+      height: 34px;
+      position: relative;
+      display: grid;
+      place-items: center;
+    }
+    .led-ring-svg { width: 34px; height: 34px; }
+    .led-hex-inner {
+      transform-origin: 18px 18px;
+      animation: spinSlow 16s linear infinite;
+    }
+    .led-seg-ring {
+      transform-origin: 18px 18px;
+      animation: spinReverse 24s linear infinite;
+    }
+
+    /* Status States for Android LED Ring */
+    .led-core-btn[data-status="sync"] .led-ring-svg { filter: drop-shadow(0 0 5px rgba(0, 184, 240, 0.55)); }
+    .led-core-btn[data-status="sync"] .led-status-text { color: var(--cyan); }
+    .led-core-btn[data-status="elevated"] .led-ring-svg { filter: drop-shadow(0 0 6px rgba(245, 158, 11, 0.65)); animation: pulseAmber 1.6s infinite; }
+    .led-core-btn[data-status="elevated"] .led-status-text { color: var(--amber); }
+    .led-core-btn[data-status="instability"] .led-ring-svg { filter: drop-shadow(0 0 7px rgba(244, 63, 94, 0.78)); animation: glitchPulse 0.9s infinite; }
+    .led-core-btn[data-status="instability"] .led-status-text { color: var(--crimson); }
+
+    @keyframes pulseAmber { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+    @keyframes glitchPulse {
+      0%, 100% { transform: translate(0, 0); opacity: 1; }
+      20% { transform: translate(-1px, 0.5px); opacity: 0.7; }
+      40% { transform: translate(1px, -0.5px); opacity: 1; }
+      60% { opacity: 0.55; }
+    }
+
+    .brand-stack { text-align: left; }
+    .brand-main {
+      font-family: var(--font-hud);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.24em;
+      color: var(--steel-dark);
+      line-height: 1.05;
+    }
+    .brand-main span { color: var(--cyan); }
+    .led-status-text {
+      font-family: var(--font-mono);
+      font-size: 8.5px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+    }
+
+    /* Center: Live System Clock + Millisecond Sweep + Radial Year Arc Dial */
+    .hud-center { gap: 14px; }
+    .clock-block {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+    }
+    .live-clock {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      font-variant-numeric: tabular-nums;
+      color: var(--steel-dark);
+      line-height: 1.05;
+    }
+    .ms-bar-track {
+      width: 100%;
+      height: 2px;
+      background: rgba(0, 149, 217, 0.14);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 2px;
+    }
+    .ms-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--cyan-glow));
+    }
+
+    .hud-sep { width: 1px; height: 24px; background: rgba(0, 149, 217, 0.2); }
+
+    .date-telemetry {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .live-date {
+      font-family: var(--font-hud);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--steel-dark);
+      text-transform: uppercase;
+      line-height: 1.1;
+    }
+    .live-sub-telemetry {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--steel-mid);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-variant-numeric: tabular-nums;
+    }
+    .live-sub-telemetry strong { color: var(--cyan); }
+
+    /* Interactive SVG Radial Year Gauge */
+    .radial-year-gauge {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 2px 8px 2px 4px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.24);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 0 0 1px var(--glass-cyan-line);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .radial-year-gauge:hover {
+      border-color: var(--cyan-bright);
+      background: rgba(255, 255, 255, 0.48);
+    }
+    .radial-year-gauge:hover {
+      border-color: var(--cyan-bright);
+      background: rgba(255, 255, 255, 0.9);
+    }
+    .radial-year-gauge svg { width: 32px; height: 32px; }
+    .radial-ticks { transform-origin: 18px 18px; animation: spinSlow 40s linear infinite; }
+    .radial-pct-text {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--steel-dark);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+    .radial-pct-sub {
+      font-family: var(--font-mono);
+      font-size: 8px;
+      color: var(--steel-muted);
+      letter-spacing: 0.08em;
+    }
+
+    /* =========================================================================
+       DIVERSE FUTURISTIC BUTTON TYPES
+       ========================================================================= */
+    /* 1. Segmented Magnetic Pill Switch (Atmosphere) */
+    .mag-switch {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      padding: 3px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.24);
+      border: 1px solid var(--glass-border);
+      box-shadow: inset 0 1px 3px rgba(11, 28, 44, 0.06), 0 0 0 1px var(--glass-cyan-line);
+    }
+    .mag-thumb {
+      position: absolute;
+      top: 3px;
+      bottom: 3px;
+      left: 3px;
+      border-radius: 99px;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.85) 0%, rgba(214, 243, 255, 0.65) 100%);
+      border: 1px solid rgba(0, 184, 240, 0.55);
+      box-shadow: 0 2px 10px rgba(0, 184, 240, 0.24);
+      transition: transform 280ms var(--ease-expo), width 280ms var(--ease-expo);
+      pointer-events: none;
+    }
+    .mag-opt {
+      position: relative;
+      z-index: 2;
+      padding: 4px 10px;
+      font-family: var(--font-hud);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--steel-mid);
+      transition: color 0.2s;
+    }
+    .mag-opt.active { color: var(--cyan); }
+
+    /* 2. Chamfered Angled Tactical Buttons (clip-path + holographic sheen) */
+    .btn-tac {
+      position: relative;
+      height: 32px;
+      padding: 0 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-family: var(--font-hud);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--steel-dark);
+      background: rgba(255, 255, 255, 0.28);
+      border: 1px solid rgba(0, 149, 217, 0.36);
+      clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+      overflow: hidden;
+      transition: all 0.2s var(--ease-expo);
+      white-space: nowrap;
+      text-shadow: var(--text-crisp);
+    }
+    .btn-tac::after {
+      content: "";
+      position: absolute;
+      top: -50%;
+      left: -80%;
+      width: 50%;
+      height: 200%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.85), rgba(56, 217, 255, 0.35), transparent);
+      transform: skewX(-28deg);
+      transition: left 0.45s var(--ease-expo);
+    }
+    .btn-tac:hover::after { left: 135%; }
+    .btn-tac:hover {
+      background: rgba(255, 255, 255, 0.56);
+      border-color: var(--cyan-bright);
+      color: var(--cyan);
+      box-shadow: 0 4px 16px rgba(0, 184, 240, 0.24);
+    }
+    .btn-tac.active {
+      background: rgba(0, 184, 240, 0.20);
+      border-color: var(--cyan-bright);
+      color: var(--cyan);
+    }
+
+    /* 3. Glowing Hexagonal Primary Action Button */
+    .btn-hex-primary {
+      position: relative;
+      height: 34px;
+      padding: 0 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      font-family: var(--font-hud);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #ffffff;
+      background: linear-gradient(135deg, #0095d9 0%, #00b8f0 55%, #38d9ff 100%);
+      clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0 50%);
+      filter: drop-shadow(0 4px 12px rgba(0, 184, 240, 0.40));
+      transition: transform 0.2s var(--ease-expo), filter 0.2s ease;
+      white-space: nowrap;
+    }
+    .btn-hex-primary:hover {
+      transform: translateY(-1px) scale(1.02);
+      filter: drop-shadow(0 6px 18px rgba(0, 184, 240, 0.58));
+    }
+
+    /* =========================================================================
+       ARRANGE UI FLOATING LAYOUT CONTROL STRIP
+       ========================================================================= */
+    .arrange-strip {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 8px 14px 0;
+      padding: 7px 14px;
+      background: rgba(224, 245, 255, 0.84);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--cyan-bright);
+      border-radius: 10px;
+      box-shadow: 0 8px 28px rgba(0, 184, 240, 0.18);
+      z-index: 55;
+      flex-wrap: wrap;
+    }
+    body.arrange-mode .arrange-strip { display: flex; }
+    .arrange-label {
+      font-family: var(--font-hud);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      color: var(--cyan);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .arrange-presets, .arrange-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* =========================================================================
+       SPATIAL STAGE (COMMAND DECK + FULL-YEAR MATRIX LAYERS)
+       ========================================================================= */
+    .spatial-stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      perspective: 1500px;
+    }
+
+    .command-deck {
+      position: absolute;
+      inset: 0;
+      padding: 10px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+      transition: transform 720ms var(--ease-expo), filter 720ms var(--ease-expo), opacity 620ms var(--ease-expo);
+      transform-origin: center 40%;
+      will-change: transform, filter, opacity;
+    }
+    .spatial-stage.dived .command-deck {
+      transform: scale(1.16) translateY(-28px);
+      filter: blur(8px);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Layout Preset: TACTICAL SPLIT */
+    .command-deck.layout-split {
+      display: grid;
+      grid-template-columns: 380px minmax(0, 1fr);
+      grid-template-rows: auto 1fr auto;
+      gap: 10px;
+      align-content: stretch;
+    }
+    .command-deck.layout-split .mod-deadlines {
+      grid-column: 1;
+      grid-row: 1 / span 3;
+      height: auto !important;
+      min-height: 0;
+    }
+    .command-deck.layout-split .deadlines-grid {
+      grid-template-columns: 1fr !important;
+      height: 100%;
+    }
+    .command-deck.layout-split .mod-week { grid-column: 2; grid-row: 1 / span 2; }
+    .command-deck.layout-split .mod-portal { grid-column: 2; grid-row: 3; }
+    .command-deck.layout-split .mod-mission { grid-column: 1 / span 2; }
+
+    /* Layout Preset: FREEFORM HOLOGRAM */
+    .command-deck.layout-freeform {
+      display: block;
+      position: relative;
+      overflow: hidden;
+    }
+    .command-deck.layout-freeform .deck-module {
+      position: absolute !important;
+      margin: 0 !important;
+      min-width: 300px;
+      min-height: 110px;
+      box-shadow: 0 18px 50px rgba(18, 38, 58, 0.14), 0 0 0 1px rgba(0, 184, 240, 0.35);
+    }
+
+    /* Module Drag Handle & Collapse Controls */
+    .deck-module {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      transition: box-shadow 0.2s, border-color 0.2s;
+    }
+    .deck-module.drag-over {
+      outline: 2px dashed var(--cyan-bright);
+      outline-offset: 3px;
+      box-shadow: 0 0 28px rgba(0, 184, 240, 0.28);
+    }
+    .deck-module.collapsed .module-content { display: none !important; }
+    .deck-module.collapsed {
+      height: auto !important;
+      min-height: 0 !important;
+      flex: 0 0 auto !important;
+    }
+
+    .mod-chrome {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 10px;
+      background: rgba(0, 184, 240, 0.11);
+      border-bottom: 1px solid rgba(0, 184, 240, 0.24);
+      border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+      cursor: grab;
+      user-select: none;
+      z-index: 6;
+    }
+    .mod-chrome:active { cursor: grabbing; }
+    body.arrange-mode .mod-chrome,
+    .command-deck.layout-freeform .mod-chrome,
+    .deck-module.collapsed .mod-chrome {
+      display: flex;
+    }
+    .mod-drag-label {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: var(--cyan);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .mod-collapse-btn {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid var(--glass-border);
+      color: var(--steel-mid);
+    }
+    .mod-collapse-btn:hover { color: var(--cyan); border-color: var(--cyan-bright); }
+
+    .resize-handle {
+      display: none;
+      position: absolute;
+      right: 3px;
+      bottom: 3px;
+      width: 16px;
+      height: 16px;
+      cursor: nwse-resize;
+      z-index: 10;
+      background: linear-gradient(135deg, transparent 50%, rgba(0, 184, 240, 0.65) 50%, transparent 62%, rgba(0, 184, 240, 0.9) 75%);
+    }
+    .command-deck.layout-freeform .resize-handle { display: block; }
+
+    /* =========================================================================
+       ARRANGE UI FLOATING HOLOGRAPHIC LAYOUT CONTROL DECK
+       ========================================================================= */
+    .arrange-strip {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 8px 14px 0;
+      padding: 8px 14px;
+      background: linear-gradient(135deg, rgba(230, 247, 255, 0.38), rgba(255, 255, 255, 0.22));
+      backdrop-filter: blur(12px) saturate(150%);
+      -webkit-backdrop-filter: blur(12px) saturate(150%);
+      border: 1px solid rgba(0, 184, 240, 0.55);
+      border-radius: 12px;
+      box-shadow: 0 10px 30px rgba(0, 184, 240, 0.18), inset 0 1px 0 var(--bevel-white);
+      z-index: 55;
+      flex-wrap: wrap;
+    }
+    body.arrange-mode .arrange-strip { display: flex; }
+    .arrange-label {
+      font-family: var(--font-hud);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      color: var(--cyan);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-shadow: var(--text-crisp);
+    }
+    .arrange-presets, .arrange-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .preset-wire {
+      width: 16px;
+      height: 12px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .deadlines-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .horizon-card {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 0;
+    }
+    .horizon-card.card-drag-over {
+      border-color: var(--cyan-bright);
+      box-shadow: 0 0 24px rgba(0, 184, 240, 0.35);
+    }
+    .hc-top-bar {
+      height: 2.5px;
+      width: 100%;
+      flex-shrink: 0;
+    }
+    .horizon-card[data-horizon="short"] .hc-top-bar { background: linear-gradient(90deg, var(--cyan-bright), rgba(0, 184, 240, 0.1)); }
+    .horizon-card[data-horizon="medium"] .hc-top-bar { background: linear-gradient(90deg, #3b82f6, rgba(59, 130, 246, 0.1)); }
+    .horizon-card[data-horizon="long"] .hc-top-bar { background: linear-gradient(90deg, #06b6d4, rgba(6, 182, 212, 0.1)); }
+
+    .hc-head {
+      padding: 7px 12px 6px;
+      border-bottom: 1px solid rgba(0, 149, 217, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      position: relative;
+      z-index: 2;
+    }
+    .hc-title-wrap { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .hc-title {
+      font-family: var(--font-hud);
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      color: var(--steel-dark);
+      white-space: nowrap;
+    }
+    .hc-sub {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: var(--steel-muted);
+      white-space: nowrap;
+    }
+    .hc-badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 99px;
+      background: var(--cyan-soft);
+      color: var(--cyan);
+    }
+    .hc-add-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid var(--glass-border);
+      color: var(--cyan);
+      font-size: 15px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      transition: all 0.16s;
+    }
+    .hc-add-btn:hover { background: var(--cyan-bright); color: #fff; border-color: var(--cyan-bright); }
+
+    .hc-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 7px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      position: relative;
+      z-index: 2;
+    }
+    .hc-empty {
+      margin: auto;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--steel-muted);
+      letter-spacing: 0.08em;
+    }
+
+    .dl-card {
+      position: relative;
+      padding: 6px 8px;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.62);
+      box-shadow: 0 0 0 1px rgba(0, 180, 230, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      cursor: pointer;
+      transition: all 0.18s var(--ease-expo);
+      text-shadow: var(--text-crisp);
+    }
+    .dl-card:hover {
+      background: rgba(255, 255, 255, 0.44);
+      border-color: var(--cyan-bright);
+      transform: translateX(2px);
+    }
+    .dl-card.overdue {
+      background: rgba(255, 230, 236, 0.36);
+      border-color: rgba(244, 63, 94, 0.55);
+    }
+    .dl-card:hover {
+      background: rgba(255, 255, 255, 0.95);
+      border-color: var(--cyan-bright);
+      transform: translateX(2px);
+    }
+    .dl-card.overdue {
+      background: rgba(255, 241, 244, 0.86);
+      border-color: rgba(244, 63, 94, 0.42);
+    }
+    .dl-row-top {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    /* Interactive Circular Completion Node */
+    .comp-node {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 1.6px solid rgba(0, 149, 217, 0.55);
+      background: rgba(255, 255, 255, 0.9);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      transition: all 0.18s ease;
+    }
+    .comp-node:hover { border-color: var(--cyan-bright); box-shadow: 0 0 8px rgba(0, 184, 240, 0.4); }
+    .comp-node.checked {
+      background: var(--cyan-bright);
+      border-color: var(--cyan-bright);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+    }
+
+    .prio-diamond { font-size: 9px; line-height: 1; flex-shrink: 0; }
+    .dl-title {
+      flex: 1;
+      min-width: 0;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--steel-dark);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .cd-tag {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 1.5px 6px;
+      border-radius: 4px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .cd-tag.overdue { background: var(--crimson-soft); color: var(--crimson); }
+    .cd-tag.short { background: var(--cyan-soft); color: var(--cyan); }
+    .cd-tag.medium { background: var(--amber-soft); color: #b45309; }
+    .cd-tag.long { background: rgba(6, 182, 212, 0.12); color: #0e7490; }
+
+    .dl-row-bot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-left: 23px;
+    }
+    .dl-cat-meta {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: var(--steel-muted);
+    }
+    .urgency-track {
+      width: 56px;
+      height: 3px;
+      border-radius: 99px;
+      background: rgba(18, 38, 58, 0.08);
+      overflow: hidden;
+    }
+    .urgency-fill { height: 100%; border-radius: 99px; }
+
+    /* =========================================================================
+       TIER 2 (MIDDLE): ZOOMED-IN OPERATIONAL WEEK FRAME
+       ========================================================================= */
+    .mod-week {
+      flex: 1;
+      min-height: 210px;
+      overflow: hidden;
+    }
+    .week-head {
+      padding: 8px 14px;
+      border-bottom: 1px solid rgba(0, 149, 217, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      position: relative;
+      z-index: 2;
+    }
+    .week-title-group { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .week-title {
+      font-family: var(--font-hud);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      color: var(--steel-dark);
+    }
+    .week-title span { color: var(--cyan); }
+    .week-range {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--steel-mid);
+    }
+    .week-nav { display: flex; align-items: center; gap: 6px; }
+    .week-nav .btn-tac { height: 26px; padding: 0 10px; font-size: 10.5px; }
+
+    .week-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 8px;
+      padding: 9px 12px 11px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .day-col {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      background: rgba(255, 255, 255, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.62);
+      box-shadow: 0 0 0 1px rgba(0, 180, 230, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.78);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      cursor: pointer;
+      transition: all 0.2s var(--ease-expo);
+      text-shadow: var(--text-crisp);
+    }
+    .day-col:hover {
+      background: rgba(255, 255, 255, 0.42);
+      border-color: var(--cyan-bright);
+    }
+    .day-col.drop-target {
+      background: rgba(56, 217, 255, 0.22);
+      border: 1.5px dashed var(--cyan-bright);
+      box-shadow: inset 0 0 22px rgba(0, 184, 240, 0.26);
+    }
+    .day-col.is-today {
+      background: linear-gradient(180deg, rgba(210, 242, 255, 0.38) 0%, rgba(255, 255, 255, 0.32) 55%, rgba(220, 245, 255, 0.34) 100%);
+      border: 1.5px solid var(--cyan-bright);
+      box-shadow: 0 8px 26px rgba(0, 184, 240, 0.22), inset 0 1px 0 #fff;
+    }
+    .day-col:hover {
+      background: rgba(255, 255, 255, 0.84);
+      border-color: var(--cyan-bright);
+    }
+    .day-col.drop-target {
+      background: rgba(56, 217, 255, 0.18);
+      border: 1.5px dashed var(--cyan-bright);
+      box-shadow: inset 0 0 22px rgba(0, 184, 240, 0.22);
+    }
+    .day-col.is-today {
+      background: linear-gradient(180deg, rgba(224, 245, 255, 0.80) 0%, rgba(255, 255, 255, 0.88) 55%, rgba(235, 248, 255, 0.78) 100%);
+      border: 1.5px solid var(--cyan-bright);
+      box-shadow: 0 8px 26px rgba(0, 184, 240, 0.18), inset 0 1px 0 #fff;
+    }
+
+    /* Real-time Solar Time-Beam inside Today Column */
+    .solar-beam {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--cyan-bright), #ffffff, var(--cyan-bright), transparent);
+      box-shadow: 0 0 10px 1px rgba(0, 184, 240, 0.65);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .dc-head {
+      padding: 7px 9px 5px;
+      border-bottom: 1px solid rgba(0, 149, 217, 0.12);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+    }
+    .dc-day {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--steel-muted);
+    }
+    .day-col.is-today .dc-day { color: var(--cyan); }
+    .dc-num {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 800;
+      line-height: 1.05;
+      color: var(--steel-dark);
+    }
+    .day-col.is-today .dc-num { color: var(--cyan); }
+
+    .live-pill {
+      font-family: var(--font-mono);
+      font-size: 8px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 99px;
+      background: var(--cyan-bright);
+      color: #fff;
+      letter-spacing: 0.06em;
+      box-shadow: 0 2px 8px rgba(0, 184, 240, 0.4);
+    }
+    .dc-add {
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid var(--glass-border);
+      color: var(--cyan);
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+    .day-col:hover .dc-add { opacity: 1; }
+    .dc-add:hover { background: var(--cyan-bright); color: #fff; }
+
+    .dc-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      position: relative;
+      z-index: 4;
+    }
+
+    .week-item {
+      position: relative;
+      padding: 5px 7px 5px 10px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.32);
+      border: 1px solid rgba(255, 255, 255, 0.68);
+      box-shadow: 0 0 0 1px rgba(0, 149, 217, 0.16);
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      cursor: grab;
+      transition: all 0.15s;
+    }
+    .week-item:active { cursor: grabbing; }
+    .week-item::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      border-radius: 6px 0 0 6px;
+      background: var(--item-col, var(--cyan-bright));
+    }
+    .week-item:hover { background: rgba(255, 255, 255, 0.62); border-color: var(--cyan-bright); }
+    .week-item.completed .wi-title { text-decoration: line-through; }
+    .wi-body { flex: 1; min-width: 0; }
+    .wi-title { font-size: 11px; font-weight: 600; color: var(--steel-dark); line-height: 1.25; word-break: break-word; }
+    .wi-meta { font-family: var(--font-mono); font-size: 8.5px; color: var(--steel-muted); margin-top: 2px; }
+
+    /* =========================================================================
+       OPTIONAL MODULE: DAILY MISSION TELEMETRY / SCRATCHPAD
+       ========================================================================= */
+    .mod-mission {
+      flex-shrink: 0;
+      display: none;
+    }
+    .mod-mission.visible { display: flex; }
+    .mission-body {
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      position: relative;
+      z-index: 2;
+    }
+    .mission-input {
+      flex: 1;
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.72);
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 12px;
+      outline: none;
+    }
+    .mission-input:focus { border-color: var(--cyan-bright); background: #fff; }
+
+    /* =========================================================================
+       TIER 3 (BOTTOM): BLURRY ANNUAL MATRIX PORTAL + OPTICAL SCANNER LENS
+       ========================================================================= */
+    .mod-portal {
+      height: 156px;
+      min-height: 140px;
+      flex-shrink: 0;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .portal-inner {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .portal-blur-grid {
+      position: absolute;
+      inset: 8px 14px;
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+      filter: blur(6px) saturate(135%);
+      transform: scale(1.01);
+      opacity: 0.85;
+      pointer-events: none;
+      transition: filter 0.45s var(--ease-expo), transform 0.5s var(--ease-expo);
+    }
+    .mod-portal:hover .portal-blur-grid {
+      filter: blur(3.5px) saturate(150%);
+      transform: scale(1.03);
+    }
+    .mini-m {
+      background: rgba(255, 255, 255, 0.75);
+      border: 1px solid rgba(0, 149, 217, 0.22);
+      border-radius: 6px;
+      padding: 4px 5px;
+    }
+    .mini-m-t { font-family: var(--font-hud); font-size: 8.5px; font-weight: 700; color: var(--cyan); letter-spacing: 0.1em; margin-bottom: 2px; }
+    .mini-m-d { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+    .mini-dot { height: 4px; border-radius: 1.5px; background: rgba(18, 38, 58, 0.09); }
+    .mini-dot.ev { background: var(--cyan-bright); }
+    .mini-dot.crit { background: var(--crimson); }
+    .mini-dot.td { background: var(--steel-dark); }
+
+    /* Optical Scanner Lens Overlay */
+    .portal-lens {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(240px circle at var(--lx, 50%) var(--ly, 50%), rgba(255, 255, 255, 0.12), rgba(232, 245, 255, 0.68) 65%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      z-index: 4;
+    }
+
+    /* Animated CyberLife Hex-Aperture Reticle */
+    .hex-aperture {
+      width: 54px;
+      height: 54px;
+      transition: transform 0.55s var(--ease-expo);
+    }
+    .mod-portal:hover .hex-aperture { transform: scale(1.16) rotate(24deg); }
+    .hex-aperture.expanding { transform: scale(4.5) rotate(160deg); opacity: 0; }
+    .portal-cta {
+      font-family: var(--font-hud);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.28em;
+      color: var(--steel-dark);
+      background: rgba(255, 255, 255, 0.84);
+      border: 1px solid rgba(0, 184, 240, 0.48);
+      padding: 4px 18px;
+      border-radius: 99px;
+      box-shadow: 0 4px 18px rgba(0, 184, 240, 0.18);
+      transition: all 0.25s;
+    }
+    .portal-cta span { color: var(--cyan); }
+    .mod-portal:hover .portal-cta { background: var(--cyan-bright); color: #fff; border-color: var(--cyan-bright); }
+    .mod-portal:hover .portal-cta span { color: #fff; }
+    .portal-sub {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      color: var(--steel-mid);
+    }
+
+    /* =========================================================================
+       LAYER 2: FULL-YEAR 12-MONTH MATRIX VIEW (DIVED STATE)
+       ========================================================================= */
+    .year-matrix-layer {
+      position: absolute;
+      inset: 0;
+      padding: 10px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transform: scale(0.82) translateY(60px);
+      filter: blur(12px);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 720ms var(--ease-expo), filter 720ms var(--ease-expo), opacity 620ms var(--ease-expo);
+      will-change: transform, filter, opacity;
+    }
+    .spatial-stage.dived .year-matrix-layer {
+      transform: scale(1) translateY(0);
+      filter: blur(0px);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .ym-bar {
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .ym-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .year-step {
+      display: inline-flex;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid var(--glass-border);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .year-step button { width: 28px; height: 28px; font-weight: 700; color: var(--steel-mid); }
+    .year-step button:hover { background: var(--cyan-soft); color: var(--cyan); }
+    .year-step span { padding: 0 12px; font-family: var(--font-hud); font-size: 16px; font-weight: 700; letter-spacing: 0.14em; }
+
+    .ym-search {
+      height: 30px;
+      width: 170px;
+      padding: 0 10px;
+      border-radius: 99px;
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.78);
+      font-size: 12px;
+      outline: none;
+    }
+    .ym-search:focus { border-color: var(--cyan-bright); background: #fff; }
+
+    .pill-group {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.56);
+      border: 1px solid var(--glass-border);
+      border-radius: 99px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .pill-btn {
+      padding: 4px 9px;
+      border-radius: 99px;
+      font-family: var(--font-hud);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--steel-mid);
+      transition: all 0.15s;
+    }
+    .pill-btn.active { background: #fff; color: var(--cyan); box-shadow: 0 2px 8px rgba(0, 149, 217, 0.14); }
+
+    .ym-grid {
+      flex: 1;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      align-content: start;
+      padding-right: 4px;
+    }
+    .ym-grid.view-quarter { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+    .ym-month {
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      text-shadow: var(--text-crisp);
+    }
+    .ym-month.cur-m { border-color: var(--cyan-bright); background: linear-gradient(135deg, rgba(255, 255, 255, 0.42), rgba(220, 245, 255, 0.26)); }
+    .ym-m-name { font-family: var(--font-hud); font-size: 13.5px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
+    .ym-month.cur-m .ym-m-name { color: var(--cyan); }
+    .ym-m-badge { font-family: var(--font-mono); font-size: 9px; font-weight: 700; padding: 1px 6px; border-radius: 99px; background: var(--cyan-soft); color: var(--cyan); }
+
+    .ym-wk { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; margin-bottom: 3px; position: relative; z-index: 2; }
+    .ym-wk span { font-family: var(--font-mono); font-size: 8.5px; font-weight: 600; color: var(--steel-muted); }
+
+    .ym-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; position: relative; z-index: 2; }
+    .ym-day {
+      height: 26px;
+      border-radius: 5px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.14s;
+    }
+    .ym-day.empty { pointer-events: none; }
+    .ym-day.past { color: var(--steel-muted); }
+    .ym-day:hover { background: var(--cyan-soft-hi); color: var(--cyan); }
+    .ym-day.is-today {
+      background: var(--cyan-bright);
+      color: #fff;
+      font-weight: 700;
+      box-shadow: 0 0 12px rgba(0, 184, 240, 0.55);
+    }
+    .ym-day.heat-1 { background: rgba(0, 184, 240, 0.16); }
+    .ym-day.heat-2 { background: rgba(0, 184, 240, 0.34); color: var(--steel-dark); font-weight: 700; }
+    .ym-day.heat-3 { background: rgba(0, 149, 217, 0.62); color: #fff; font-weight: 700; }
+
+    .ym-dots { display: flex; gap: 2px; height: 4px; margin-top: 1px; }
+    .ym-dot { width: 4px; height: 4px; border-radius: 50%; }
+    .ym-day.is-today .ym-dot { background: #fff !important; }
+
+    /* =========================================================================
+       HOLOGRAPHIC SCI-FI SUBMENUS (DAY INSPECTOR, FOCUS CORE, DATA/SEARCH)
+       ========================================================================= */
+    .scrim {
+      position: fixed;
+      inset: 0;
+      background: rgba(180, 224, 250, 0.16);
+      backdrop-filter: blur(3px);
+      -webkit-backdrop-filter: blur(3px);
+      z-index: 120;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .scrim.open { opacity: 1; pointer-events: auto; }
+
+    /* Bio-Temporal Focus Core Popover */
+    .focus-popover {
+      position: fixed;
+      top: 74px;
+      left: 14px;
+      width: 326px;
+      padding: 18px;
+      background: linear-gradient(145deg, rgba(240, 250, 255, 0.42), rgba(225, 245, 255, 0.24));
+      backdrop-filter: blur(14px) saturate(155%);
+      -webkit-backdrop-filter: blur(14px) saturate(155%);
+      clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+      border: 1px solid rgba(255, 255, 255, 0.72);
+      box-shadow: 0 20px 56px rgba(11, 28, 44, 0.14), 0 0 0 1px rgba(0, 184, 240, 0.38), inset 0 1px 0 #fff;
+      z-index: 140;
+      opacity: 0;
+      transform: translateY(-10px) scale(0.96);
+      pointer-events: none;
+      transition: all 240ms var(--ease-expo);
+      text-shadow: var(--text-crisp);
+    }
+    .focus-popover.open { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+    .fp-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid rgba(0, 184, 240, 0.24); }
+    .fp-title { font-family: var(--font-hud); font-size: 13.5px; font-weight: 700; letter-spacing: 0.20em; color: var(--cyan); }
+    .fp-ring-box { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    .fp-timer-text { font-family: var(--font-mono); font-size: 24px; font-weight: 700; color: var(--steel-dark); font-variant-numeric: tabular-nums; }
+    .fp-presets { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+    .fp-stats {
+      margin-top: 14px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(0, 184, 240, 0.22);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      text-align: center;
+      gap: 6px;
+    }
+    .fp-stat-v { font-family: var(--font-mono); font-size: 16px; font-weight: 700; color: var(--cyan); }
+    .fp-stat-l { font-family: var(--font-mono); font-size: 8.5px; letter-spacing: 0.12em; color: var(--steel-mid); }
+
+    /* Ultra-Translucent Holographic Slide-Over Drawers */
+    .drawer {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      bottom: 10px;
+      width: 446px;
+      max-width: calc(100vw - 20px);
+      background: linear-gradient(155deg, rgba(242, 251, 255, 0.42) 0%, rgba(226, 245, 255, 0.28) 100%);
+      backdrop-filter: blur(14px) saturate(150%);
+      -webkit-backdrop-filter: blur(14px) saturate(150%);
+      border: 1px solid rgba(255, 255, 255, 0.72);
+      border-left: 2px solid var(--cyan-bright);
+      border-radius: 14px;
+      box-shadow: -14px 0 48px rgba(11, 28, 44, 0.14), 0 0 24px rgba(0, 184, 240, 0.18), inset 1px 0 18px rgba(56, 217, 255, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.88);
+      z-index: 150;
+      transform: translateX(112%);
+      transition: transform 360ms var(--ease-expo);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      text-shadow: var(--text-crisp);
+    }
+    .drawer::before {
+      /* Subtle CyberLife triangular mesh watermark inside the glass */
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.14;
+      background-image:
+        linear-gradient(60deg, rgba(0, 184, 240, 0.22) 1px, transparent 1px),
+        linear-gradient(-60deg, rgba(0, 184, 240, 0.22) 1px, transparent 1px);
+      background-size: 32px 56px;
+      z-index: 0;
+    }
+    .drawer.open { transform: translateX(0); }
+
+    /* Animated scanning light bar on drawer open */
+    .drawer-scan {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 2px;
+      top: -6px;
+      background: linear-gradient(90deg, transparent, var(--cyan-glow), #ffffff, var(--cyan-glow), transparent);
+      box-shadow: 0 0 18px 4px rgba(56, 217, 255, 0.55);
+      z-index: 12;
+      pointer-events: none;
+      opacity: 0;
+    }
+    .drawer.open .drawer-scan { animation: drawerSweep 680ms var(--ease-expo) 80ms forwards; }
+    @keyframes drawerSweep {
+      0% { top: 0%; opacity: 0; }
+      20% { opacity: 1; }
+      85% { opacity: 0.8; }
+      100% { top: 100%; opacity: 0; }
+    }
+
+    .drawer-head {
+      position: relative;
+      z-index: 3;
+      padding: 15px 18px 12px;
+      border-bottom: 1px solid rgba(0, 184, 240, 0.26);
+      background: linear-gradient(90deg, rgba(0, 184, 240, 0.10), transparent 70%);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .drawer-head-left { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .drawer-led-mini { width: 32px; height: 32px; flex-shrink: 0; filter: drop-shadow(0 0 5px rgba(0, 184, 240, 0.55)); }
+    .drawer-title { font-family: var(--font-hud); font-size: 18px; font-weight: 700; letter-spacing: 0.16em; color: var(--steel-dark); line-height: 1.1; }
+    .drawer-sub { font-family: var(--font-mono); font-size: 9.5px; font-weight: 700; letter-spacing: 0.10em; color: var(--cyan); margin-top: 3px; }
+
+    /* Chamfered Octagonal Close Trigger with Rotate-on-Hover Reticle */
+    .btn-hex-close {
+      width: 34px;
+      height: 34px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      background: rgba(255, 255, 255, 0.34);
+      border: 1px solid rgba(0, 184, 240, 0.45);
+      clip-path: polygon(9px 0, calc(100% - 9px) 0, 100% 9px, 100% calc(100% - 9px), calc(100% - 9px) 100%, 9px 100%, 0 calc(100% - 9px), 0 9px);
+      color: var(--steel-dark);
+      transition: all 0.25s var(--ease-expo);
+    }
+    .btn-hex-close svg { transition: transform 0.35s var(--ease-expo); }
+    .btn-hex-close:hover { background: rgba(0, 184, 240, 0.22); border-color: var(--cyan-bright); color: var(--cyan); }
+    .btn-hex-close:hover svg { transform: rotate(90deg); }
+
+    .drawer-body {
+      position: relative;
+      z-index: 3;
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 18px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .sec-lbl {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      color: var(--cyan);
+      text-transform: uppercase;
+      margin-bottom: 7px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .sec-lbl::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, rgba(0, 184, 240, 0.38), transparent);
+    }
+
+    /* Holographic Chamfered Scheduled Entry Cards */
+    .di-card {
+      position: relative;
+      padding: 10px 12px 10px 15px;
+      background: rgba(255, 255, 255, 0.26);
+      border: 1px solid rgba(255, 255, 255, 0.68);
+      clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 4px 16px rgba(11, 28, 44, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: background 0.2s, transform 0.2s;
+    }
+    .di-card::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 3.5px;
+      background: var(--di-energy, var(--cyan-bright));
+      box-shadow: 0 0 10px var(--di-energy, var(--cyan-bright));
+    }
+    .di-card:hover { background: rgba(255, 255, 255, 0.44); }
+    .di-card.completed { opacity: 0.55; }
+    .di-card.completed .di-t { text-decoration: line-through; }
+    .di-top { display: flex; align-items: center; gap: 9px; }
+    .di-t { flex: 1; font-size: 13px; font-weight: 700; color: var(--steel-dark); }
+    .di-meta { padding-left: 25px; display: flex; gap: 5px; flex-wrap: wrap; }
+    .holo-pill {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 1.5px 6px;
+      background: rgba(255, 255, 255, 0.36);
+      border: 1px solid rgba(0, 184, 240, 0.30);
+      color: var(--steel-mid);
+    }
+    .holo-pill.crit { border-color: rgba(244, 63, 94, 0.5); color: var(--crimson); background: rgba(244, 63, 94, 0.12); }
+    .holo-pill.prio { border-color: rgba(245, 158, 11, 0.5); color: var(--amber); background: rgba(245, 158, 11, 0.12); }
+    .di-notes { padding-left: 25px; font-size: 11.5px; color: var(--steel-mid); white-space: pre-wrap; }
+    .di-btns { padding-left: 25px; display: flex; gap: 7px; margin-top: 2px; }
+
+    /* Chamfered Tactical Micro-Buttons */
+    .mini-act {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.10em;
+      padding: 4px 10px;
+      background: rgba(255, 255, 255, 0.32);
+      border: 1px solid rgba(0, 149, 217, 0.32);
+      clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+      color: var(--steel-dark);
+      transition: all 0.18s var(--ease-expo);
+    }
+    .mini-act:hover { background: rgba(0, 184, 240, 0.22); border-color: var(--cyan-bright); color: var(--cyan); }
+    .mini-act.del:hover { background: rgba(244, 63, 94, 0.18); border-color: var(--crimson); color: var(--crimson); }
+
+    /* =========================================================================
+       CUSTOM FUTURISTIC SCI-FI FORM CONTROLS (ZERO GENERIC BROWSER WIDGETS)
+       ========================================================================= */
+    .form-box { border-top: 1px solid rgba(0, 184, 240, 0.24); padding-top: 12px; display: flex; flex-direction: column; gap: 11px; }
+    .f-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .fld { display: flex; flex-direction: column; gap: 4px; }
+    .fld-lbl {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--cyan);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    /* Recessed Translucent Glass Input Well + Center-Expanding Cyan Focus Beam */
+    .holo-well {
+      position: relative;
+      background: rgba(255, 255, 255, 0.32);
+      border: 1px solid rgba(255, 255, 255, 0.72);
+      box-shadow: 0 0 0 1px rgba(0, 149, 217, 0.24), inset 0 1px 4px rgba(11, 28, 44, 0.05);
+      clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
+      transition: background 0.2s, box-shadow 0.2s;
+    }
+    .holo-well::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      right: 50%;
+      bottom: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--cyan), var(--cyan-glow), var(--cyan));
+      box-shadow: 0 0 10px var(--cyan-glow);
+      transition: left 260ms var(--ease-expo), right 260ms var(--ease-expo);
+      pointer-events: none;
+    }
+    .holo-well:focus-within {
+      background: rgba(255, 255, 255, 0.56);
+      box-shadow: 0 0 0 1px var(--cyan-bright), 0 0 16px rgba(0, 184, 240, 0.18);
+    }
+    .holo-well:focus-within::after { left: 0; right: 0; }
+    .holo-well input, .holo-well textarea {
+      width: 100%;
+      border: none;
+      background: transparent;
+      padding: 8px 10px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--steel-dark);
+      outline: none;
+    }
+    .holo-well textarea { min-height: 56px; resize: none; display: block; }
+    .holo-well input::placeholder, .holo-well textarea::placeholder { color: var(--steel-muted); opacity: 0.85; }
+
+    /* Quick-Tap Sci-Fi Preset Micro-Chips */
+    .quick-chips { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 2px; }
+    .q-chip {
+      font-family: var(--font-mono);
+      font-size: 8.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 2px 7px;
+      background: rgba(255, 255, 255, 0.28);
+      border: 1px solid rgba(0, 184, 240, 0.30);
+      border-radius: 3px;
+      color: var(--steel-mid);
+      transition: all 0.15s;
+    }
+    .q-chip:hover { background: var(--cyan-bright); color: #fff; border-color: var(--cyan-bright); }
+
+    /* Custom 3-Segment Holographic Priority Energy Bar */
+    .prio-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .prio-seg {
+      position: relative;
+      padding: 7px 6px;
+      font-family: var(--font-hud);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.26);
+      border: 1px solid rgba(0, 149, 217, 0.26);
+      clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
+      color: var(--steel-mid);
+      transition: all 0.2s var(--ease-expo);
+    }
+    .prio-seg[data-prio="Standard"].active {
+      background: rgba(0, 184, 240, 0.22);
+      border-color: var(--cyan-bright);
+      color: var(--cyan);
+      box-shadow: 0 0 14px rgba(0, 184, 240, 0.28);
+    }
+    .prio-seg[data-prio="Priority"].active {
+      background: rgba(245, 158, 11, 0.22);
+      border-color: var(--amber);
+      color: #b45309;
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.28);
+    }
+    .prio-seg[data-prio="Critical"].active {
+      background: rgba(244, 63, 94, 0.22);
+      border-color: var(--crimson);
+      color: var(--crimson);
+      box-shadow: 0 0 14px rgba(244, 63, 94, 0.30);
+    }
+
+    /* Custom Chamfered Category Holo-Chips Grid */
+    .cat-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .cat-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      font-family: var(--font-hud);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      background: rgba(255, 255, 255, 0.26);
+      border: 1px solid rgba(0, 149, 217, 0.26);
+      clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+      color: var(--steel-mid);
+      transition: all 0.18s var(--ease-expo);
+    }
+    .cat-chip i { width: 6px; height: 6px; border-radius: 50%; background: var(--cc, var(--cyan)); box-shadow: 0 0 6px var(--cc, var(--cyan)); }
+    .cat-chip.active {
+      background: rgba(255, 255, 255, 0.56);
+      border-color: var(--cyan-bright);
+      color: var(--steel-dark);
+      box-shadow: 0 0 12px rgba(0, 184, 240, 0.24);
+    }
+
+    /* Custom CyberLife Optical Bi-State Toggle Rail (Annual Recurrence) */
+    .optical-rail {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 11px;
+      background: rgba(255, 255, 255, 0.26);
+      border: 1px solid rgba(0, 149, 217, 0.28);
+      clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .optical-rail.active {
+      background: rgba(0, 184, 240, 0.16);
+      border-color: var(--cyan-bright);
+    }
+    .rail-text { font-family: var(--font-mono); font-size: 9.5px; font-weight: 700; letter-spacing: 0.12em; color: var(--steel-mid); }
+    .optical-rail.active .rail-text { color: var(--cyan); }
+    .rail-track {
+      width: 40px;
+      height: 18px;
+      border-radius: 99px;
+      background: rgba(11, 28, 44, 0.14);
+      border: 1px solid rgba(0, 184, 240, 0.35);
+      position: relative;
+      transition: background 0.22s;
+    }
+    .optical-rail.active .rail-track { background: rgba(0, 184, 240, 0.35); border-color: var(--cyan-bright); }
+    .rail-core {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 0 6px rgba(0, 184, 240, 0.65);
+      transition: transform 240ms var(--ease-expo), background 0.2s;
+    }
+    .optical-rail.active .rail-core { transform: translateX(22px); background: var(--cyan-glow); box-shadow: 0 0 10px var(--cyan-glow); }
+
+    /* Tooltip & Toasts */
+    .holo-tooltip {
+      position: fixed;
+      z-index: 200;
+      pointer-events: none;
+      background: rgba(240, 250, 255, 0.54);
+      backdrop-filter: blur(12px) saturate(150%);
+      -webkit-backdrop-filter: blur(12px) saturate(150%);
+      border: 1px solid var(--cyan-bright);
+      clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+      padding: 8px 11px;
+      min-width: 190px;
+      max-width: 260px;
+      box-shadow: var(--shadow-elevated);
+      opacity: 0;
+      transition: opacity 0.12s;
+      text-shadow: var(--text-crisp);
+    }
+    .holo-tooltip.visible { opacity: 1; }
+    .tt-h { font-family: var(--font-mono); font-size: 10px; font-weight: 700; color: var(--cyan); border-bottom: 1px solid rgba(0, 184, 240, 0.25); padding-bottom: 4px; margin-bottom: 4px; }
+    .tt-r { font-size: 11.5px; display: flex; align-items: center; gap: 6px; margin: 3px 0; }
+
+    .toast-stack { position: fixed; bottom: 14px; right: 14px; z-index: 220; display: flex; flex-direction: column; gap: 7px; }
+    .toast {
+      background: rgba(240, 250, 255, 0.56);
+      backdrop-filter: blur(12px) saturate(150%);
+      -webkit-backdrop-filter: blur(12px) saturate(150%);
+      border: 1px solid rgba(255, 255, 255, 0.72);
+      border-left: 3px solid var(--cyan-bright);
+      clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
+      padding: 8px 13px;
+      min-width: 220px;
+      box-shadow: var(--shadow-elevated);
+      animation: toastIn 0.25s var(--ease-expo);
+      text-shadow: var(--text-crisp);
+    }
+    .scrim.open { opacity: 1; pointer-events: auto; }
+
+    /* Temporal Focus & System Diagnostics Popover */
+    .focus-popover {
+      position: fixed;
+      top: 74px;
+      left: 14px;
+      width: 310px;
+      padding: 16px;
+      z-index: 140;
+      opacity: 0;
+      transform: translateY(-10px) scale(0.96);
+      pointer-events: none;
+      transition: all 240ms var(--ease-expo);
+    }
+    .focus-popover.open { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+    .fp-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .fp-title { font-family: var(--font-hud); font-size: 13px; font-weight: 700; letter-spacing: 0.18em; color: var(--cyan); }
+    .fp-ring-box { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .fp-timer-text { font-family: var(--font-mono); font-size: 24px; font-weight: 700; color: var(--steel-dark); font-variant-numeric: tabular-nums; }
+    .fp-presets { display: flex; gap: 6px; }
+    .fp-stats {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--glass-border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      text-align: center;
+      gap: 6px;
+    }
+    .fp-stat-v { font-family: var(--font-mono); font-size: 15px; font-weight: 700; color: var(--cyan); }
+    .fp-stat-l { font-family: var(--font-mono); font-size: 8.5px; color: var(--steel-muted); }
+
+    /* Slide-Over Drawers (Day Inspector & Data Drawer) */
+    .drawer {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      bottom: 10px;
+      width: 420px;
+      max-width: calc(100vw - 20px);
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      border: 1px solid var(--bevel-white);
+      border-radius: var(--radius-lg);
+      box-shadow: -14px 0 48px rgba(18, 38, 58, 0.14), 0 0 0 1px var(--glass-border);
+      z-index: 150;
+      transform: translateX(112%);
+      transition: transform 340ms var(--ease-expo);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .drawer.open { transform: translateX(0); }
+    .drawer-head {
+      padding: 15px 18px 12px;
+      border-bottom: 1px solid rgba(0, 149, 217, 0.16);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+    }
+    .drawer-title { font-family: var(--font-hud); font-size: 18px; font-weight: 700; letter-spacing: 0.14em; color: var(--steel-dark); }
+    .drawer-sub { font-family: var(--font-mono); font-size: 10px; font-weight: 600; color: var(--cyan); margin-top: 2px; }
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 18px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .sec-lbl {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: var(--steel-muted);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .di-card {
+      padding: 9px 11px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid var(--glass-border);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .di-card.completed { opacity: 0.5; }
+    .di-card.completed .di-t { text-decoration: line-through; }
+    .di-top { display: flex; align-items: center; gap: 8px; }
+    .di-t { flex: 1; font-size: 13px; font-weight: 600; }
+    .di-meta { padding-left: 24px; font-family: var(--font-mono); font-size: 9.5px; color: var(--steel-mid); display: flex; gap: 6px; flex-wrap: wrap; }
+    .di-notes { padding-left: 24px; font-size: 12px; color: var(--steel-mid); white-space: pre-wrap; }
+    .di-btns { padding-left: 24px; display: flex; gap: 6px; margin-top: 2px; }
+    .mini-act {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: rgba(18, 38, 58, 0.06);
+      color: var(--steel-mid);
+    }
+    .mini-act:hover { background: var(--cyan-soft); color: var(--cyan); }
+    .mini-act.del:hover { background: var(--crimson-soft); color: var(--crimson); }
+
+    /* Form Fields */
+    .form-box { border-top: 1px solid rgba(0, 149, 217, 0.18); padding-top: 12px; display: flex; flex-direction: column; gap: 9px; }
+    .f-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .fld { display: flex; flex-direction: column; gap: 3px; }
+    .fld label { font-family: var(--font-mono); font-size: 9px; font-weight: 700; color: var(--steel-muted); letter-spacing: 0.08em; text-transform: uppercase; }
+    .fld input, .fld select, .fld textarea {
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 6px;
+      border: 1px solid rgba(0, 149, 217, 0.25);
+      background: rgba(255, 255, 255, 0.88);
+      font-size: 12.5px;
+      outline: none;
+    }
+    .fld input:focus, .fld select:focus, .fld textarea:focus { border-color: var(--cyan-bright); box-shadow: 0 0 0 3px rgba(0, 184, 240, 0.14); background: #fff; }
+    .fld textarea { min-height: 52px; resize: vertical; }
+
+    /* Tooltip & Toasts */
+    .holo-tooltip {
+      position: fixed;
+      z-index: 200;
+      pointer-events: none;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--cyan-bright);
+      border-radius: 9px;
+      padding: 8px 11px;
+      min-width: 190px;
+      max-width: 260px;
+      box-shadow: var(--shadow-elevated);
+      opacity: 0;
+      transition: opacity 0.12s;
+    }
+    .holo-tooltip.visible { opacity: 1; }
+    .tt-h { font-family: var(--font-mono); font-size: 10px; font-weight: 700; color: var(--cyan); border-bottom: 1px solid var(--glass-border); padding-bottom: 4px; margin-bottom: 4px; }
+    .tt-r { font-size: 11.5px; display: flex; align-items: center; gap: 6px; margin: 3px 0; }
+
+    .toast-stack { position: fixed; bottom: 14px; right: 14px; z-index: 220; display: flex; flex-direction: column; gap: 7px; }
+    .toast {
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      border-left: 3px solid var(--cyan-bright);
+      border-radius: 8px;
+      padding: 8px 13px;
+      min-width: 220px;
+      box-shadow: var(--shadow-elevated);
+      animation: toastIn 0.25s var(--ease-expo);
+    }
+    @keyframes toastIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .toast-t { font-family: var(--font-hud); font-size: 12px; font-weight: 700; letter-spacing: 0.12em; color: var(--cyan); }
+    .toast-m { font-size: 11.5px; color: var(--steel-mid); }
+
+    /* Particle Burst Container */
+    .particle-burst {
+      position: fixed;
+      pointer-events: none;
+      z-index: 240;
+    }
+
+    @media (max-width: 1180px) {
+      .hud-center { display: none; }
+      .ym-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 860px) {
+      .deadlines-grid { grid-template-columns: 1fr; }
+      .mod-deadlines { height: auto; }
+      .week-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .ym-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .mag-switch { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 60FPS Living Multi-Layer Canvas -->
+  <canvas id="sciFiCanvas"></canvas>
+
+  <!-- Crisp Cyan Laser Scanline -->
+  <div class="laser-scanline" id="laserScanline"></div>
+
+  <!-- =======================================================================
+       CINEMATIC HOLOGRAPHIC BOOT SEQUENCE (1.3s, SKIPPABLE ON CLICK)
+       ======================================================================= -->
+  <div id="bootOverlay" title="Click to skip">
+    <div class="boot-core">
+      <svg viewBox="0 0 190 190" fill="none">
+        <!-- 6 Radial Hexagonal Y-Brackets -->
+        <g class="boot-hex-brackets" stroke="#0095d9" stroke-width="1.6" stroke-linecap="round" opacity="0.72">
+          <path d="M95 14 L95 30 M95 30 L82 38 M95 30 L108 38" />
+          <path d="M95 14 L95 30 M95 30 L82 38 M95 30 L108 38" transform="rotate(60 95 95)" />
+          <path d="M95 14 L95 30 M95 30 L82 38 M95 30 L108 38" transform="rotate(120 95 95)" />
+          <path d="M95 14 L95 30 M95 30 L82 38 M95 30 L108 38" transform="rotate(180 95 95)" />
+          <path d="M95 14 L95 30 M95 30 L82 38 M95 30 L108 38" transform="rotate(240 95 95)" />
+          <path d="M95 14 L95 30 M95 30 L82 38 M95 30 L108 38" transform="rotate(300 95 95)" />
+        </g>
+        <!-- Segmented Android LED Ring Base -->
+        <circle cx="95" cy="95" r="60" stroke="rgba(0,184,240,0.18)" stroke-width="7" stroke-dasharray="12 6" />
+        <!-- Sweeping Cyan Progress Ring -->
+        <circle class="boot-ring-progress" cx="95" cy="95" r="60" stroke="#00b8f0" stroke-width="7" stroke-linecap="round" />
+        <!-- Shimmering Faceted Cyan Triangle Emblem -->
+        <polygon points="95,62 124,113 66,113" fill="rgba(0,184,240,0.16)" stroke="#00b8f0" stroke-width="2" />
+        <polygon points="95,62 109.5,87.5 80.5,87.5" fill="rgba(56,217,255,0.34)" />
+        <polygon points="95,113 109.5,87.5 80.5,87.5" fill="rgba(0,149,217,0.22)" />
+      </svg>
+    </div>
+    <div class="boot-title">A E T H E R <span>// RK-2038</span></div>
+    <div class="boot-status" id="bootStatus">CALIBRATING TEMPORAL MATRIX // SYNCING SYSTEM CLOCK</div>
+    <div class="boot-skip">[ CLICK ANYWHERE TO BYPASS ]</div>
+  </div>
+
+  <!-- =======================================================================
+       MAIN APPLICATION SHELL
+       ======================================================================= -->
+  <div class="app-shell" id="appShell">
+    <!-- TOP TELEMETRY HUD -->
+    <header class="top-hud">
+      <!-- LEFT: Interactive Android LED Status Ring -->
+      <div class="hud-left">
+        <button class="led-core-btn" id="ledCoreBtn" data-status="sync" title="Bio-Temporal Core — Open Focus Timer & Diagnostics">
+          <div class="led-ring-wrap">
+            <svg class="led-ring-svg" viewBox="0 0 36 36" fill="none">
+              <circle class="led-seg-ring" id="ledRingPath" cx="18" cy="18" r="14" stroke="#00b8f0" stroke-width="3" stroke-dasharray="7 3.5" />
+              <g class="led-hex-inner" id="ledHexPath" stroke="#0095d9" stroke-width="1.2" opacity="0.8">
+                <polygon points="18,9 25.5,22 10.5,22" fill="rgba(0,184,240,0.18)" />
+              </g>
+            </svg>
+          </div>
+          <div class="brand-stack">
+            <div class="brand-main">AETHER <span>// RK</span></div>
+            <div class="led-status-text" id="ledStatusText">SYNCHRONIZED</div>
+          </div>
+        </button>
+      </div>
+
+      <!-- CENTER: Live System Clock + Radial Year Gauge -->
+      <div class="hud-center">
+        <div class="clock-block">
+          <div class="live-clock" id="liveClock">00:00:00</div>
+          <div class="ms-bar-track"><div class="ms-bar-fill" id="msBarFill"></div></div>
+        </div>
+        <div class="hud-sep"></div>
+        <div class="date-telemetry">
+          <div class="live-date" id="liveDate">SUNDAY · 20 DEC 2026</div>
+          <div class="live-sub-telemetry">
+            <span id="liveDayOfYear">DAY 354 / 365</span>
+            <span>&middot;</span>
+            <strong id="liveIsoWeek">ISO W51</strong>
+          </div>
+        </div>
+        <div class="radial-year-gauge" id="radialYearGauge" title="Year Elapsed — Click to Dive into Annual Matrix">
+          <svg viewBox="0 0 36 36" fill="none">
+            <circle cx="18" cy="18" r="14" stroke="rgba(0,149,217,0.16)" stroke-width="2.6" />
+            <circle id="yearArcCircle" cx="18" cy="18" r="14" stroke="#00b8f0" stroke-width="2.6" stroke-linecap="round"
+              stroke-dasharray="87.96" stroke-dashoffset="87.96" transform="rotate(-90 18 18)" />
+            <g class="radial-ticks" stroke="rgba(0,149,217,0.45)" stroke-width="1">
+              <line x1="18" y1="1" x2="18" y2="3" />
+              <line x1="18" y1="33" x2="18" y2="35" />
+              <line x1="1" y1="18" x2="3" y2="18" />
+              <line x1="33" y1="18" x2="35" y2="18" />
+            </g>
+          </svg>
+          <div>
+            <div class="radial-pct-text" id="yearPctText">0.0%</div>
+            <div class="radial-pct-sub">YEAR</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Diverse Sci-Fi Controls -->
+      <div class="hud-right">
+        <!-- Segmented Magnetic Pill Switch (Atmosphere) -->
+        <div class="mag-switch" id="atmoSwitch" role="radiogroup" aria-label="Atmosphere">
+          <div class="mag-thumb" id="atmoThumb"></div>
+          <button class="mag-opt active" data-atmo="cyberlife">CYBERLIFE</button>
+          <button class="mag-opt" data-atmo="utopia">UTOPIA</button>
+          <button class="mag-opt" data-atmo="sterile">STERILE</button>
+        </div>
+
+        <!-- Chamfered Angled Tactical Buttons -->
+        <button class="btn-tac" id="arrangeToggleBtn" title="Toggle Arrange UI Mode (A)">ARRANGE UI</button>
+        <button class="btn-tac active" id="soundToggleBtn" title="Toggle Futuristic Audio Synthesizer">SOUND</button>
+        <button class="btn-tac" id="dataDrawerBtn" title="Search, Backup & Shortcuts (/)">DATA</button>
+
+        <!-- Glowing Hexagonal Primary Action Button -->
+        <button class="btn-hex-primary" id="newEntryBtn" title="Create New Entry (N)">+ NEW ENTRY</button>
+      </div>
+    </header>
+
+    <!-- FLOATING ARRANGE UI CONTROL STRIP -->
+    <div class="arrange-strip" id="arrangeStrip">
+      <div class="arrange-label">&#8801; ARRANGE UI MODE // DRAG MODULES OR HORIZON CARDS</div>
+      <div class="arrange-presets">
+        <button class="btn-tac" data-preset="deck">
+          <svg class="preset-wire" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1" y="1" width="16" height="3.5" rx="0.5"/><rect x="1" y="5.5" width="16" height="4" rx="0.5"/><rect x="1" y="10.5" width="16" height="2.5" rx="0.5"/></svg>
+          COMMAND DECK
+        </button>
+        <button class="btn-tac" data-preset="split">
+          <svg class="preset-wire" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1" y="1" width="5.5" height="12" rx="0.5"/><rect x="8" y="1" width="9" height="7" rx="0.5"/><rect x="8" y="9.5" width="9" height="3.5" rx="0.5"/></svg>
+          TACTICAL SPLIT
+        </button>
+        <button class="btn-tac" data-preset="freeform">
+          <svg class="preset-wire" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1" y="1" width="9" height="7" rx="0.5"/><rect x="7" y="5" width="10" height="8" rx="0.5"/></svg>
+          FREEFORM HOLOGRAM
+        </button>
+        <button class="btn-tac" id="toggleMissionBtn">+ MISSION STRIP</button>
+      </div>
+      <div class="arrange-actions">
+        <button class="btn-tac" id="resetLayoutBtn">RESET MATRIX</button>
+        <button class="btn-hex-primary" style="height:28px;padding:0 14px;font-size:11px;" id="doneArrangeBtn">DONE</button>
+      </div>
+    </div>
+
+    <!-- =====================================================================
+         SPATIAL STAGE (COMMAND DECK + FULL-YEAR MATRIX)
+         ===================================================================== -->
+    <main class="spatial-stage" id="spatialStage">
+      <!-- LAYER 1: 3-TIER ZERO-TAB COMMAND DECK -->
+      <section class="command-deck" id="commandDeck">
+        <!-- MODULE 1: 3 SEMI-TRANSLUCENT DEADLINE HORIZON FRAMES -->
+        <div class="deck-module mod-deadlines" data-mod="deadlines" draggable="false">
+          <div class="mod-chrome">
+            <span class="mod-drag-label">&#8942;&#8942; DRAG MODULE // DEADLINE HORIZONS</span>
+            <button class="mod-collapse-btn" data-collapse="deadlines">MINIMIZE</button>
+          </div>
+          <div class="deadlines-grid module-content" id="deadlinesGrid">
+            <!-- Horizon cards injected in saved order -->
+          </div>
+          <div class="resize-handle"></div>
+        </div>
+
+        <!-- MODULE 2: ZOOMED-IN OPERATIONAL WEEK FRAME -->
+        <div class="deck-module holo-frame mod-week" data-mod="week" draggable="false">
+          <div class="hud-corners"><i></i><i></i><i></i><i></i></div>
+          <div class="mod-chrome">
+            <span class="mod-drag-label">&#8942;&#8942; DRAG MODULE // OPERATIONAL WEEK</span>
+            <button class="mod-collapse-btn" data-collapse="week">MINIMIZE</button>
+          </div>
+          <div class="week-head module-content">
+            <div class="week-title-group">
+              <div class="week-title">OPERATIONAL WEEK <span>// W<span id="opWeekNum">--</span></span></div>
+              <div class="week-range" id="opWeekRange">---</div>
+            </div>
+            <div class="week-nav">
+              <button class="btn-tac" id="prevWeekBtn">&lsaquo; PREV</button>
+              <button class="btn-tac" id="todayWeekBtn">TODAY</button>
+              <button class="btn-tac" id="nextWeekBtn">NEXT &rsaquo;</button>
+            </div>
+          </div>
+          <div class="week-grid module-content" id="weekGrid"></div>
+          <div class="resize-handle"></div>
+        </div>
+
+        <!-- OPTIONAL MODULE: DAILY MISSION TELEMETRY / SCRATCHPAD -->
+        <div class="deck-module holo-frame mod-mission" data-mod="mission" id="modMission" draggable="false">
+          <div class="hud-corners"><i></i><i></i><i></i><i></i></div>
+          <div class="mod-chrome">
+            <span class="mod-drag-label">&#8942;&#8942; DRAG MODULE // DAILY MISSION TELEMETRY</span>
+            <button class="mod-collapse-btn" data-collapse="mission">MINIMIZE</button>
+          </div>
+          <div class="mission-body module-content">
+            <span style="font-family:var(--font-hud);font-weight:700;letter-spacing:0.16em;color:var(--cyan);font-size:12px;">DIRECTIVE //</span>
+            <input type="text" class="mission-input" id="missionInput" placeholder="Enter today's primary mission objective or scratchpad telemetry..." />
+          </div>
+          <div class="resize-handle"></div>
+        </div>
+
+        <!-- MODULE 3: BLURRY ANNUAL MATRIX PORTAL -->
+        <div class="deck-module holo-frame mod-portal" data-mod="portal" id="yearPortal" draggable="false" role="button" tabindex="0">
+          <div class="hud-corners"><i></i><i></i><i></i><i></i></div>
+          <div class="mod-chrome">
+            <span class="mod-drag-label">&#8942;&#8942; DRAG MODULE // ANNUAL MATRIX PORTAL</span>
+            <button class="mod-collapse-btn" data-collapse="portal">MINIMIZE</button>
+          </div>
+          <div class="portal-inner module-content" id="portalInner">
+            <div class="portal-blur-grid" id="portalBlurGrid"></div>
+            <div class="portal-lens" id="portalLens">
+              <svg class="hex-aperture" id="hexAperture" viewBox="0 0 80 80" fill="none">
+                <circle cx="40" cy="40" r="34" stroke="rgba(0,184,240,0.4)" stroke-width="1.5" stroke-dasharray="10 6" />
+                <g stroke="#0095d9" stroke-width="1.4" opacity="0.8">
+                  <path d="M40 8 L40 16 M40 16 L34 20 M40 16 L46 20" />
+                  <path d="M40 8 L40 16 M40 16 L34 20 M40 16 L46 20" transform="rotate(60 40 40)" />
+                  <path d="M40 8 L40 16 M40 16 L34 20 M40 16 L46 20" transform="rotate(120 40 40)" />
+                  <path d="M40 8 L40 16 M40 16 L34 20 M40 16 L46 20" transform="rotate(180 40 40)" />
+                  <path d="M40 8 L40 16 M40 16 L34 20 M40 16 L46 20" transform="rotate(240 40 40)" />
+                  <path d="M40 8 L40 16 M40 16 L34 20 M40 16 L46 20" transform="rotate(300 40 40)" />
+                </g>
+                <polygon points="40,26 52,47 28,47" fill="rgba(0,184,240,0.22)" stroke="#00b8f0" stroke-width="1.8" />
+              </svg>
+              <div class="portal-cta">D I V E // <span>A N N U A L  M A T R I X</span> [ Y ]</div>
+              <div class="portal-sub" id="portalSubTelemetry">0 SCHEDULED EVENTS // 12-MONTH OVERVIEW</div>
+            </div>
+          </div>
+          <div class="resize-handle"></div>
+        </div>
+      </section>
+
+      <!-- LAYER 2: FULL-YEAR 12-MONTH MATRIX VIEW -->
+      <section class="year-matrix-layer" id="yearMatrixLayer">
+        <div class="holo-frame ym-bar">
+          <div class="hud-corners"><i></i><i></i><i></i><i></i></div>
+          <div class="ym-group">
+            <button class="btn-hex-primary" id="ascendBtn">&#9650; ASCEND TO DECK [ESC]</button>
+            <div class="year-step">
+              <button id="ymPrevYear">&lsaquo;</button>
+              <span id="ymYearLabel">2026</span>
+              <button id="ymNextYear">&rsaquo;</button>
+            </div>
+            <div class="pill-group" id="ymViewGroup">
+              <button class="pill-btn active" data-view="months">12 MONTHS</button>
+              <button class="pill-btn" data-view="quarter">QUARTER FOCUS</button>
+              <button class="pill-btn" data-view="heatmap">HEATMAP</button>
+            </div>
+          </div>
+          <div class="ym-group">
+            <input type="text" class="ym-search" id="ymSearchInput" placeholder="Filter events (/)..." />
+            <div class="pill-group" id="ymCatGroup">
+              <button class="pill-btn active" data-cat="All">ALL</button>
+              <button class="pill-btn" data-cat="Work">WORK</button>
+              <button class="pill-btn" data-cat="Research">RESEARCH</button>
+              <button class="pill-btn" data-cat="Clinical">CLINICAL</button>
+              <button class="pill-btn" data-cat="Personal">PERSONAL</button>
+              <button class="pill-btn" data-cat="Milestone">MILESTONE</button>
+            </div>
+          </div>
+        </div>
+        <div class="ym-grid" id="ymGrid"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- =======================================================================
+       POPOVERS & SLIDE-OVER DRAWERS
+       ======================================================================= -->
+  <div class="scrim" id="scrim"></div>
+
+  <!-- Temporal Focus & System Diagnostics Popover -->
+  <div class="holo-frame focus-popover" id="focusPopover">
+    <div class="hud-corners"><i></i><i></i><i></i><i></i></div>
+    <div class="fp-head">
+      <div class="fp-title">BIO-TEMPORAL FOCUS CORE</div>
+      <button class="btn-hex-close" style="width:26px;height:26px;" id="closeFocusBtn" aria-label="Close">
+        <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 2l10 10M12 2L2 12"/></svg>
+      </button>
+    </div>
+    <div class="fp-ring-box">
+      <svg width="128" height="128" viewBox="0 0 120 120" fill="none">
+        <circle cx="60" cy="60" r="56" stroke="rgba(0,184,240,0.22)" stroke-width="1" stroke-dasharray="4 4" />
+        <circle cx="60" cy="60" r="50" stroke="rgba(0,149,217,0.18)" stroke-width="6" />
+        <circle id="focusArc" cx="60" cy="60" r="50" stroke="#0099cc" stroke-width="6" stroke-linecap="round"
+          stroke-dasharray="314.16" stroke-dashoffset="0" transform="rotate(-90 60 60)" />
+        <text x="60" y="66" text-anchor="middle" class="fp-timer-text" id="focusTimerText" fill="#0b1c2c" style="font-size:21px;">25:00</text>
+      </svg>
+      <div class="fp-presets">
+        <button class="mini-act" data-fmin="25">25M FOCUS</button>
+        <button class="mini-act" data-fmin="50">50M DEEP</button>
+        <button class="mini-act" data-fmin="5">05M SYNC</button>
+      </div>
+      <div style="display:flex;gap:8px;width:100%;justify-content:center;">
+        <button class="btn-hex-primary" style="height:30px;padding:0 18px;font-size:11px;" id="focusPlayBtn">ENGAGE</button>
+        <button class="btn-tac" style="height:30px;padding:0 12px;font-size:10.5px;" id="focusResetBtn">RESET</button>
+      </div>
+    </div>
+    <div class="fp-stats">
+      <div><div class="fp-stat-v" id="statActive">0</div><div class="fp-stat-l">ACTIVE</div></div>
+      <div><div class="fp-stat-v" id="statDone">0</div><div class="fp-stat-l">COMPLETE</div></div>
+      <div><div class="fp-stat-v" id="statOverdue">0</div><div class="fp-stat-l">OVERDUE</div></div>
+    </div>
+  </div>
+
+  <!-- Holographic Slide-Over Day Inspector -->
+  <aside class="drawer" id="inspectorDrawer" aria-label="Day Inspector">
+    <div class="hud-corners"><i></i><i></i><i></i><i></i></div>
+    <div class="drawer-scan"></div>
+    <div class="drawer-head">
+      <div class="drawer-head-left">
+        <svg class="drawer-led-mini" viewBox="0 0 36 36" fill="none">
+          <circle class="led-seg-ring" cx="18" cy="18" r="14" stroke="#0099cc" stroke-width="2.6" stroke-dasharray="7 3.5" />
+          <polygon class="led-hex-inner" points="18,10 24.5,21.5 11.5,21.5" fill="rgba(0,184,240,0.22)" stroke="#0077b6" stroke-width="1.2" />
+        </svg>
+        <div>
+          <div class="drawer-title" id="drawerTitle">SELECT DATE</div>
+          <div class="drawer-sub" id="drawerSub">TEMPORAL TELEMETRY // NODE ACTIVE</div>
+        </div>
+      </div>
+      <button class="btn-hex-close" id="closeInspectorBtn" aria-label="Close Inspector">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 2l10 10M12 2L2 12"/></svg>
+      </button>
+    </div>
+    <div class="drawer-body">
+      <div>
+        <div class="sec-lbl">00 // SCHEDULED ENTRIES</div>
+        <div id="drawerItems" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+      <form class="form-box" id="entryForm">
+        <div class="sec-lbl" id="formModeLbl">CREATE NEW NODE</div>
+        <input type="hidden" id="fId" />
+        <input type="hidden" id="fPriority" value="Standard" />
+        <input type="hidden" id="fCategory" value="Work" />
+        <input type="checkbox" id="fAnnual" style="display:none;" />
+
+        <div class="fld">
+          <span class="fld-lbl">01 // DESIGNATION</span>
+          <div class="holo-well">
+            <input type="text" id="fTitle" placeholder="e.g., CyberLife Core Architecture Review" required />
+          </div>
+        </div>
+
+        <div class="fld">
+          <span class="fld-lbl">02 // TEMPORAL COORDINATES</span>
+          <div class="f-grid">
+            <div class="holo-well"><input type="date" id="fDate" required /></div>
+            <div class="holo-well"><input type="date" id="fEndDate" title="End Date (Optional)" /></div>
+          </div>
+          <div class="quick-chips">
+            <button type="button" class="q-chip" data-qdate="0">TODAY</button>
+            <button type="button" class="q-chip" data-qdate="1">+1D</button>
+            <button type="button" class="q-chip" data-qdate="7">+7D</button>
+            <button type="button" class="q-chip" data-qtime="09:00">09:00</button>
+            <button type="button" class="q-chip" data-qtime="14:00">14:00</button>
+            <button type="button" class="q-chip" data-qtime="18:00">18:00</button>
+            <button type="button" class="q-chip" data-qtime="">CLR TIME</button>
+          </div>
+          <div class="holo-well" style="margin-top:4px;"><input type="time" id="fTime" /></div>
+        </div>
+
+        <div class="fld">
+          <span class="fld-lbl">03 // THREAT / PRIORITY</span>
+          <div class="prio-bar" id="prioBar">
+            <button type="button" class="prio-seg active" data-prio="Standard">STANDARD</button>
+            <button type="button" class="prio-seg" data-prio="Priority">HIGH</button>
+            <button type="button" class="prio-seg" data-prio="Critical">CRITICAL</button>
+          </div>
+        </div>
+
+        <div class="fld">
+          <span class="fld-lbl">04 // SECTOR / CATEGORY</span>
+          <div class="cat-grid" id="catGrid">
+            <button type="button" class="cat-chip active" data-cat="Work" style="--cc:#0095d9"><i></i>WORK</button>
+            <button type="button" class="cat-chip" data-cat="Research" style="--cc:#6366f1"><i></i>RESEARCH</button>
+            <button type="button" class="cat-chip" data-cat="Clinical" style="--cc:#06b6d4"><i></i>CLINICAL</button>
+            <button type="button" class="cat-chip" data-cat="Personal" style="--cc:#0ea5e9"><i></i>PERSONAL</button>
+            <button type="button" class="cat-chip" data-cat="Milestone" style="--cc:#f59e0b"><i></i>MILESTONE</button>
+          </div>
+        </div>
+
+        <div class="optical-rail" id="annualRail" role="switch" aria-checked="false" tabindex="0">
+          <span class="rail-text" id="annualRailText">CYCLE: SINGLE EXECUTION</span>
+          <div class="rail-track"><div class="rail-core"></div></div>
+        </div>
+
+        <div class="fld">
+          <span class="fld-lbl">05 // TELEMETRY NOTES</span>
+          <div class="holo-well">
+            <textarea id="fNotes" placeholder="Deliverables, coordinates, or telemetry notes..."></textarea>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;margin-top:4px;">
+          <button type="submit" class="btn-hex-primary" style="flex:1;" id="formSaveBtn">&#9656; SAVE ENTRY &#9666;</button>
+          <button type="button" class="btn-tac" id="formCancelBtn" style="display:none;">CANCEL EDIT</button>
+        </div>
+      </form>
+    </div>
+  </aside>
+
+  <!-- Data, Search & Shortcuts Drawer -->
+  <aside class="drawer" id="dataDrawer" aria-label="Data & Search">
+    <div class="hud-corners"><i></i><i></i><i></i><i></i></div>
+    <div class="drawer-scan"></div>
+    <div class="drawer-head">
+      <div class="drawer-head-left">
+        <svg class="drawer-led-mini" viewBox="0 0 36 36" fill="none">
+          <circle class="led-seg-ring" cx="18" cy="18" r="14" stroke="#0099cc" stroke-width="2.6" stroke-dasharray="7 3.5" />
+          <circle cx="18" cy="18" r="5" stroke="#0077b6" stroke-width="1.5" />
+        </svg>
+        <div>
+          <div class="drawer-title">DATA // ARCHIVE</div>
+          <div class="drawer-sub">COMMAND SEARCH, SYNC &amp; SHORTCUTS</div>
+        </div>
+      </div>
+      <button class="btn-hex-close" id="closeDataBtn" aria-label="Close Data Drawer">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 2l10 10M12 2L2 12"/></svg>
+      </button>
+    </div>
+    <div class="drawer-body">
+      <div>
+        <div class="sec-lbl">01 // GLOBAL TELEMETRY SEARCH</div>
+        <div class="holo-well">
+          <input type="text" id="globalSearchInput" placeholder="Search all titles, categories, notes..." />
+        </div>
+        <div id="globalSearchResults" style="margin-top:8px;display:flex;flex-direction:column;gap:6px;max-height:230px;overflow-y:auto;"></div>
+      </div>
+      <div>
+        <div class="sec-lbl">02 // JSON DATA SYNC</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button class="btn-tac" id="exportJsonBtn">EXPORT JSON</button>
+          <button class="btn-tac" id="importJsonBtn">IMPORT JSON</button>
+          <button class="btn-tac" id="loadDemoBtn">LOAD DEMO DATA</button>
+          <button class="btn-tac" style="color:var(--crimson);border-color:rgba(244,63,94,0.45);" id="clearAllBtn">PURGE ALL</button>
+        </div>
+        <input type="file" id="importFile" accept=".json" style="display:none;" />
+      </div>
+      <div>
+        <div class="sec-lbl">03 // NEURAL SHORTCUTS</div>
+        <div style="font-family:var(--font-mono);font-size:10.5px;color:var(--steel-mid);display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+          <div><strong style="color:var(--cyan);">[N]</strong> New Entry</div>
+          <div><strong style="color:var(--cyan);">[Y]</strong> Dive / Ascend</div>
+          <div><strong style="color:var(--cyan);">[T]</strong> Jump Today</div>
+          <div><strong style="color:var(--cyan);">[/]</strong> Global Search</div>
+          <div><strong style="color:var(--cyan);">[A]</strong> Arrange UI</div>
+          <div><strong style="color:var(--cyan);">[ESC]</strong> Close / Ascend</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="holo-tooltip" id="holoTooltip"></div>
+  <div class="toast-stack" id="toastStack"></div>
+
+  <script>
+    /* =========================================================================
+       AETHER // RK-2038 — COMPLETE VANILLA ENGINE
+       ========================================================================= */
+    (function () {
+      'use strict';
+
+      const STORE_KEY = 'aether_rk2038_state_v1';
+      const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+      const MONTHS_S = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+      const DAYS_S = ['MON','TUE','WED','THU','FRI','SAT','SUN'];
+      const CAT_COLOR = {
+        Work: '#0095d9',
+        Research: '#6366f1',
+        Clinical: '#06b6d4',
+        Personal: '#0ea5e9',
+        Milestone: '#f59e0b'
+      };
+
+      const defaultLayout = {
+        preset: 'deck', // 'deck' | 'split' | 'freeform'
+        moduleOrder: ['deadlines', 'week', 'mission', 'portal'],
+        horizonOrder: ['short', 'medium', 'long'],
+        collapsed: {},
+        showMission: false,
+        freeformPos: {
+          deadlines: { x: 14, y: 10, w: 920, h: 204 },
+          week: { x: 14, y: 226, w: 920, h: 270 },
+          portal: { x: 14, y: 508, w: 920, h: 156 },
+          mission: { x: 950, y: 10, w: 320, h: 110 }
+        }
+      };
+
+      const state = {
+        items: [],
+        atmosphere: 'cyberlife',
+        soundEnabled: true,
+        missionText: '',
+        layout: structuredClone(defaultLayout),
+        isDived: false,
+        arrangeMode: false,
+        weekOffset: 0,
+        matrixYear: new Date().getFullYear(),
+        matrixView: 'months', // 'months' | 'quarter' | 'heatmap'
+        matrixCat: 'All',
+        matrixQuery: '',
+        selectedDate: null,
+        lastTodayISO: ''
+      };
+
+      /* =======================================================================
+         DATE & TIME UTILITIES
+         ======================================================================= */
+      const pad = n => String(n).padStart(2, '0');
+      const toISO = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      const parseISO = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+      const todayISO = () => toISO(new Date());
+      const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+      const diffDays = (aISO, bISO) => Math.round((parseISO(bISO) - parseISO(aISO)) / 86400000);
+      const esc = s => String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+
+      function getISOWeek(date) {
+        const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+        const dayNum = d.getUTCDay() || 7;
+        d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+        const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+        return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+      }
+
+      function getMonday(base, offset = 0) {
+        const d = new Date(base.getFullYear(), base.getMonth(), base.getDate());
+        const day = (d.getDay() + 6) % 7;
+        d.setDate(d.getDate() - day + offset * 7);
+        return d;
+      }
+
+      function getEffectiveDate(item, refISO) {
+        if (!item.annual) return item.date;
+        const ref = parseISO(refISO);
+        const orig = parseISO(item.date);
+        let c = new Date(ref.getFullYear(), orig.getMonth(), orig.getDate());
+        if (toISO(c) < refISO) c = new Date(ref.getFullYear() + 1, orig.getMonth(), orig.getDate());
+        return toISO(c);
+      }
+
+      function formatLiveCountdown(item, now) {
+        const eff = getEffectiveDate(item, toISO(now));
+        const dDays = diffDays(toISO(now), eff);
+        if (dDays < 0) return `OVERDUE +${Math.abs(dDays)}D`;
+        if (dDays === 0) return 'TODAY';
+        if (dDays <= 7) {
+          const target = parseISO(eff);
+          if (item.time) {
+            const [hh, mm] = item.time.split(':').map(Number);
+            target.setHours(hh || 0, mm || 0, 0, 0);
+          } else {
+            target.setHours(23, 59, 0, 0);
+          }
+          const hrsTotal = Math.max(0, Math.floor((target - now) / 3600000));
+          const dd = Math.floor(hrsTotal / 24);
+          const hh = hrsTotal % 24;
+          return `T-${dd}D ${pad(hh)}H`;
+        }
+        return `T-${dDays}D`;
+      }
+
+      /* =======================================================================
+         WEB AUDIO API — FUTURISTIC UI SOUND SYNTHESIZER
+         ======================================================================= */
+      let audioCtx = null;
+      function getAudio() {
+        if (!state.soundEnabled) return null;
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        return audioCtx;
+      }
+
+      function playSfx(kind) {
+        const ctx = getAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        if (kind === 'click') {
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = 'sine';
+          o.frequency.setValueAtTime(1240, now);
+          o.frequency.exponentialRampToValueAtTime(1840, now + 0.045);
+          g.gain.setValueAtTime(0.03, now);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+          o.connect(g); g.connect(ctx.destination);
+          o.start(now); o.stop(now + 0.065);
+        } else if (kind === 'snap') {
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = 'triangle';
+          o.frequency.setValueAtTime(520, now);
+          o.frequency.exponentialRampToValueAtTime(1040, now + 0.05);
+          g.gain.setValueAtTime(0.035, now);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.07);
+          o.connect(g); g.connect(ctx.destination);
+          o.start(now); o.stop(now + 0.075);
+        } else if (kind === 'complete') {
+          [987.77, 1318.51, 1567.98].forEach((f, idx) => {
+            const o = ctx.createOscillator(), g = ctx.createGain();
+            o.type = 'sine';
+            o.frequency.setValueAtTime(f, now + idx * 0.045);
+            g.gain.setValueAtTime(0.035, now + idx * 0.045);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.045 + 0.18);
+            o.connect(g); g.connect(ctx.destination);
+            o.start(now + idx * 0.045); o.stop(now + idx * 0.045 + 0.19);
+          });
+        } else if (kind === 'dive' || kind === 'ascend') {
+          const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+          o.type = 'sawtooth';
+          f.type = 'bandpass'; f.Q.value = 2.2;
+          if (kind === 'dive') {
+            o.frequency.setValueAtTime(190, now);
+            o.frequency.exponentialRampToValueAtTime(640, now + 0.45);
+            f.frequency.setValueAtTime(300, now);
+            f.frequency.exponentialRampToValueAtTime(1900, now + 0.45);
+          } else {
+            o.frequency.setValueAtTime(580, now);
+            o.frequency.exponentialRampToValueAtTime(180, now + 0.45);
+            f.frequency.setValueAtTime(1700, now);
+            f.frequency.exponentialRampToValueAtTime(280, now + 0.45);
+          }
+          g.gain.setValueAtTime(0.001, now);
+          g.gain.linearRampToValueAtTime(0.032, now + 0.09);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.48);
+          o.connect(f); f.connect(g); g.connect(ctx.destination);
+          o.start(now); o.stop(now + 0.5);
+        }
+      }
+
+      /* =======================================================================
+         60FPS LIVING MULTI-LAYER CANVAS + 3D RADIAL WARP ENGINE
+         ======================================================================= */
+      const canvas = document.getElementById('sciFiCanvas');
+      const ctx = canvas.getContext('2d');
+      let mx = window.innerWidth / 2, my = window.innerHeight / 2;
+      let normX = 0, normY = 0;
+      let warpVel = 0;
+      let warpFlash = 0;
+      let tick = 0;
+      const tris = [];
+      const motes = [];
+      const drones = [];
+
+      function initCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = window.innerWidth * dpr;
+        canvas.height = window.innerHeight * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        if (tris.length === 0) {
+          for (let i = 0; i < 48; i++) {
+            tris.push({
+              x: (Math.random() - 0.5) * window.innerWidth * 1.4,
+              y: (Math.random() - 0.5) * window.innerHeight * 1.4,
+              z: Math.random() * 820 + 80,
+              size: Math.random() * 22 + 10,
+              rot: Math.random() * Math.PI * 2,
+              vRot: (Math.random() - 0.5) * 0.004
+            });
+          }
+          for (let i = 0; i < 42; i++) {
+            motes.push({
+              x: Math.random() * window.innerWidth,
+              y: Math.random() * window.innerHeight,
+              r: Math.random() * 2.2 + 0.8,
+              vx: (Math.random() - 0.5) * 0.25,
+              vy: -Math.random() * 0.35 - 0.08,
+              a: Math.random() * 0.5 + 0.25
+            });
+          }
+          for (let i = 0; i < 5; i++) {
+            drones.push({
+              x: Math.random() * window.innerWidth,
+              y: window.innerHeight * (0.28 + Math.random() * 0.28),
+              vx: (Math.random() * 0.45 + 0.22) * (i % 2 ? 1 : -1)
+            });
+          }
+        }
+      }
+
+      function triggerWarp(direction) {
+        warpVel = direction === 'dive' ? 2.4 : -2.1;
+        warpFlash = 0.55;
+      }
+
+      function drawCanvas() {
+        const w = window.innerWidth, h = window.innerHeight;
+        const cx = w / 2, cy = h / 2;
+        tick += 0.005;
+        warpVel *= 0.92;
+        warpFlash *= 0.88;
+
+        ctx.clearRect(0, 0, w, h);
+
+        // 1. Atmosphere-specific Luminous Sky / Volumetric Shafts
+        if (state.atmosphere === 'utopia') {
+          // Warm sun flare top-right
+          const sun = ctx.createRadialGradient(w * 0.84, h * 0.16, 10, w * 0.84, h * 0.16, w * 0.36);
+          sun.addColorStop(0, 'rgba(255, 252, 235, 0.95)');
+          sun.addColorStop(0.35, 'rgba(255, 240, 200, 0.34)');
+          sun.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          ctx.fillStyle = sun;
+          ctx.fillRect(0, 0, w, h);
+
+          // Subtle minimalist futuristic glass spires silhouette in far distance
+          ctx.save();
+          ctx.fillStyle = 'rgba(130, 185, 224, 0.22)';
+          const base = h * 0.88;
+          const spires = [
+            [0.08, 0.26, 26], [0.16, 0.38, 34], [0.28, 0.22, 20],
+            [0.64, 0.34, 28], [0.76, 0.42, 36], [0.88, 0.25, 24]
+          ];
+          spires.forEach(([px, ph, pw]) => {
+            const sx = w * px + normX * 14;
+            const sh = h * ph;
+            ctx.beginPath();
+            ctx.moveTo(sx - pw / 2, base);
+            ctx.lineTo(sx - pw * 0.2, base - sh);
+            ctx.lineTo(sx, base - sh - 24);
+            ctx.lineTo(sx + pw * 0.2, base - sh);
+            ctx.lineTo(sx + pw / 2, base);
+            ctx.closePath();
+            ctx.fill();
+          });
+          ctx.restore();
+
+          // Tiny autonomous gliding light-aircraft
+          for (const dr of drones) {
+            dr.x += dr.vx;
+            if (dr.x > w + 40) dr.x = -40;
+            if (dr.x < -40) dr.x = w + 40;
+            ctx.fillStyle = 'rgba(0, 149, 217, 0.55)';
+            ctx.beginPath();
+            ctx.ellipse(dr.x, dr.y, 6, 1.8, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+            ctx.fillRect(dr.x - 1, dr.y - 1, 2, 2);
+          }
+        } else if (state.atmosphere === 'cyberlife') {
+          // Volumetric diagonal light shafts
+          ctx.save();
+          ctx.translate(w * 0.25 + Math.sin(tick) * 40, -60);
+          ctx.rotate(0.45);
+          const beam = ctx.createLinearGradient(0, 0, 260, 0);
+          beam.addColorStop(0, 'rgba(255, 255, 255, 0)');
+          beam.addColorStop(0.5, 'rgba(255, 255, 255, 0.42)');
+          beam.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          ctx.fillStyle = beam;
+          ctx.fillRect(0, 0, 260, h * 1.5);
+          ctx.restore();
+        }
+
+        // 2. Precision HUD Vector Layer (Angled Circuit Lines & Coordinate Crosshairs)
+        ctx.save();
+        ctx.strokeStyle = state.atmosphere === 'sterile' ? 'rgba(148, 163, 184, 0.22)' : 'rgba(0, 149, 217, 0.16)';
+        ctx.lineWidth = 1;
+        // Top-left & bottom-right angled circuit telemetry lines
+        ctx.beginPath();
+        ctx.moveTo(20, 88); ctx.lineTo(140, 88); ctx.lineTo(162, 110); ctx.lineTo(290, 110);
+        ctx.moveTo(w - 20, h - 32); ctx.lineTo(w - 170, h - 32); ctx.lineTo(w - 196, h - 58); ctx.lineTo(w - 340, h - 58);
+        ctx.stroke();
+
+        // Subtle grid crosshairs
+        const step = 96;
+        const ox = (normX * 10) % step, oy = (normY * 10) % step;
+        for (let x = ox; x < w; x += step) {
+          for (let y = oy; y < h; y += step) {
+            ctx.beginPath();
+            ctx.moveTo(x - 3, y); ctx.lineTo(x + 3, y);
+            ctx.moveTo(x, y - 3); ctx.lineTo(x, y + 3);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+
+        // 3. Interactive Triangular Tessellation Field (with Mouse Refraction & Warp)
+        const zSpeed = 0.28 + warpVel * 28;
+        for (const t of tris) {
+          t.z -= zSpeed;
+          t.rot += t.vRot;
+          if (t.z < 50) t.z = 900;
+          if (t.z > 920) t.z = 70;
+
+          const scale = 390 / t.z;
+          const sx = cx + t.x * scale + normX * (scale * 22);
+          const sy = cy + t.y * scale + normY * (scale * 22);
+          if (sx < -80 || sx > w + 80 || sy < -80 || sy > h + 80) continue;
+
+          const distM = Math.hypot(sx - mx, sy - my);
+          const refract = Math.max(0, 1 - distM / 240);
+          const alpha = Math.min(0.72, (1 - t.z / 920) * 0.56 + refract * 0.36);
+          const r = t.size * scale * (1 + refract * 0.16);
+
+          ctx.save();
+          ctx.translate(sx, sy);
+          ctx.rotate(t.rot);
+          ctx.beginPath();
+          ctx.moveTo(0, -r);
+          ctx.lineTo(r * 0.866, r * 0.5);
+          ctx.lineTo(-r * 0.866, r * 0.5);
+          ctx.closePath();
+          ctx.fillStyle = refract > 0.1
+            ? `rgba(0, 184, 240, ${alpha * 0.52})`
+            : `rgba(186, 232, 255, ${alpha * 0.58})`;
+          ctx.fill();
+          ctx.strokeStyle = `rgba(0, 153, 204, ${alpha * 0.82})`;
+          ctx.lineWidth = 1.05;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 4. Optical Dust / Light Motes
+        for (const m of motes) {
+          m.x += m.vx; m.y += m.vy;
+          if (m.y < -10) { m.y = h + 10; m.x = Math.random() * w; }
+          if (m.x < -10) m.x = w + 10;
+          if (m.x > w + 10) m.x = -10;
+          ctx.fillStyle = `rgba(255, 255, 255, ${m.a})`;
+          ctx.beginPath();
+          ctx.arc(m.x + normX * 8, m.y + normY * 8, m.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 5. Warp Optical Flash
+        if (warpFlash > 0.01) {
+          ctx.fillStyle = `rgba(56, 217, 255, ${warpFlash * 0.25})`;
+          ctx.fillRect(0, 0, w, h);
+        }
+
+        requestAnimationFrame(drawCanvas);
+      }
+
+      window.addEventListener('resize', initCanvas);
+      window.addEventListener('mousemove', (e) => {
+        mx = e.clientX; my = e.clientY;
+        normX = (e.clientX / window.innerWidth - 0.5) * 2;
+        normY = (e.clientY / window.innerHeight - 0.5) * 2;
+
+        // Cursor-tracking specular glass sheen on hovered holo-frames
+        const target = e.target.closest('.holo-frame');
+        if (target) {
+          const rect = target.getBoundingClientRect();
+          target.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+          target.style.setProperty('--my', `${e.clientY - rect.top}px`);
+        }
+      });
+
+      /* =======================================================================
+         PERSISTENCE & 14 SMART RELATIVE SAMPLE EVENTS
+         ======================================================================= */
+      function buildSampleData() {
+        const now = new Date();
+        const mk = (off, title, cat, prio, time = '', notes = '', endOff = null, annual = false) => ({
+          id: 'rk_' + Math.random().toString(36).slice(2, 9),
+          title,
+          date: toISO(addDays(now, off)),
+          endDate: endOff !== null ? toISO(addDays(now, endOff)) : '',
+          time,
+          category: cat,
+          priority: prio,
+          annual,
+          notes,
+          completed: false
+        });
+        return [
+          mk(-1, 'Submit Neural Interface Safety Audit', 'Work', 'Critical', '17:00', 'Overdue compliance sign-off required by CyberLife QA.'),
+          mk(0, 'Daily System Telemetry & Sprint Sync', 'Work', 'Priority', '10:30', 'Review RK-2038 milestone velocity and blockers.'),
+          mk(0, 'Evening Recovery & Mobility Session', 'Personal', 'Standard', '19:00', '45m mobility + hydration protocol.'),
+          mk(2, 'Spatial UI Prototype Sign-Off', 'Work', 'Critical', '15:00', 'Finalize glass refraction tokens and dive animation.'),
+          mk(5, 'Biomedical Paper Literature Synthesis', 'Research', 'Priority', '18:00', 'Consolidate 18 primary sources into executive brief.'),
+          mk(6, 'Weekend Architecture Exhibition', 'Personal', 'Standard', '11:00', 'Futuristic urbanism & glass pavilion showcase.'),
+          mk(12, 'Clinical Diagnostics Protocol Review', 'Clinical', 'Priority', '09:30', 'Verify sensor calibration benchmarks.', 14),
+          mk(18, 'Q-Cycle Strategic Roadmap Freeze', 'Milestone', 'Critical', '16:00', 'Lock deliverables for upcoming quarter.'),
+          mk(22, 'Grant Proposal Draft Submission', 'Research', 'Priority', '23:59', 'Upload PDF packet and budget appendix.'),
+          mk(28, 'Hardware Workstation Calibration', 'Work', 'Standard', '14:00', 'Firmware update & display color profiling.'),
+          mk(45, 'Mid-Year Milestone Architecture Summit', 'Milestone', 'Priority', '09:00', 'Keynote & cross-team technical alignment.', 47),
+          mk(62, 'Annual Clinical Health & Blood Panel', 'Clinical', 'Standard', '08:30', 'Fasting labs + annual wellness consult.', null, true),
+          mk(72, 'Deep-Learning Model Benchmark Release', 'Research', 'Critical', '17:00', 'Publish v2.4 evaluation telemetry.'),
+          mk(125, 'Annual Domain & Cloud License Renewal', 'Work', 'Standard', '', 'Verify enterprise seats and renew.', null, true)
+        ];
+      }
+
+      function saveState(skipBackend = false) {
+        try {
+          const settings = {
+            atmosphere: state.atmosphere,
+            soundEnabled: state.soundEnabled,
+            missionText: state.missionText,
+            layout: state.layout
+          };
+          const payload = JSON.stringify({
+            items: state.items,
+            ...settings
+          });
+          localStorage.setItem(STORE_KEY, payload);
+          if (!skipBackend && window.pywebview && window.pywebview.api) {
+            if (typeof window.pywebview.api.save_entries === 'function') {
+              window.pywebview.api.save_entries(state.items);
+            }
+            if (typeof window.pywebview.api.save_settings === 'function') {
+              window.pywebview.api.save_settings(settings);
+            }
+          }
+        } catch (err) { console.error(err); }
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORE_KEY);
+          if (raw) {
+            const p = JSON.parse(raw);
+            if (Array.isArray(p.items)) state.items = p.items;
+            if (p.atmosphere) state.atmosphere = p.atmosphere;
+            if (typeof p.soundEnabled === 'boolean') state.soundEnabled = p.soundEnabled;
+            if (typeof p.missionText === 'string') state.missionText = p.missionText;
+            if (p.layout) state.layout = { ...structuredClone(defaultLayout), ...p.layout };
+            return;
+          }
+        } catch (e) {}
+        state.items = buildSampleData();
+        saveState();
+      }
+
+      /* =======================================================================
+         LIVE SYSTEM CLOCK, RADIAL YEAR GAUGE & ANDROID LED CORE STATUS
+         ======================================================================= */
+      function updateTelemetry() {
+        const now = new Date();
+        const tISO = toISO(now);
+        document.getElementById('liveClock').textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+        document.getElementById('msBarFill').style.width = `${(now.getMilliseconds() / 10).toFixed(1)}%`;
+
+        const wkday = now.toLocaleDateString('en-US', { weekday: 'long' }).toUpperCase();
+        document.getElementById('liveDate').textContent = `${wkday} · ${pad(now.getDate())} ${MONTHS_S[now.getMonth()]} ${now.getFullYear()}`;
+
+        const yStart = new Date(now.getFullYear(), 0, 1);
+        const yEnd = new Date(now.getFullYear() + 1, 0, 1);
+        const dayOfYr = Math.floor((now - yStart) / 86400000) + 1;
+        const totalDays = Math.round((yEnd - yStart) / 86400000);
+        const pct = Math.min(100, Math.max(0, ((now - yStart) / (yEnd - yStart)) * 100));
+
+        document.getElementById('liveDayOfYear').textContent = `DAY ${pad(dayOfYr)} / ${totalDays}`;
+        document.getElementById('liveIsoWeek').textContent = `ISO W${pad(getISOWeek(now))}`;
+        document.getElementById('yearPctText').textContent = `${pct.toFixed(1)}%`;
+        const circ = 87.96;
+        document.getElementById('yearArcCircle').style.strokeDashoffset = (circ * (1 - pct / 100)).toFixed(2);
+
+        if (state.lastTodayISO && state.lastTodayISO !== tISO) {
+          state.lastTodayISO = tISO;
+          renderAll();
+        }
+        state.lastTodayISO = tISO;
+      }
+
+      function updateLedStatus() {
+        const tISO = todayISO();
+        const active = state.items.filter(i => !i.completed);
+        const overdue = active.filter(i => diffDays(tISO, getEffectiveDate(i, tISO)) < 0);
+        const urgent48 = active.filter(i => {
+          const d = diffDays(tISO, getEffectiveDate(i, tISO));
+          return d >= 0 && d <= 2;
+        });
+
+        const btn = document.getElementById('ledCoreBtn');
+        const txt = document.getElementById('ledStatusText');
+        const ring = document.getElementById('ledRingPath');
+        const hex = document.getElementById('ledHexPath');
+
+        if (overdue.length > 0) {
+          btn.dataset.status = 'instability';
+          txt.textContent = `INSTABILITY (${overdue.length})`;
+          ring.setAttribute('stroke', '#f43f5e');
+          hex.setAttribute('stroke', '#f43f5e');
+        } else if (urgent48.length > 0) {
+          btn.dataset.status = 'elevated';
+          txt.textContent = 'ELEVATED LOAD';
+          ring.setAttribute('stroke', '#f59e0b');
+          hex.setAttribute('stroke', '#f59e0b');
+        } else {
+          btn.dataset.status = 'sync';
+          txt.textContent = 'SYNCHRONIZED';
+          ring.setAttribute('stroke', '#00b8f0');
+          hex.setAttribute('stroke', '#0095d9');
+        }
+
+        document.getElementById('statActive').textContent = active.length;
+        document.getElementById('statDone').textContent = state.items.filter(i => i.completed).length;
+        document.getElementById('statOverdue').textContent = overdue.length;
+      }
+
+      /* =======================================================================
+         DATE MAP BUILDER
+         ======================================================================= */
+      function buildDateMap(year, filterFn = null) {
+        const map = Object.create(null);
+        const push = (iso, it) => { (map[iso] || (map[iso] = [])).push(it); };
+        for (const it of state.items) {
+          if (filterFn && !filterFn(it)) continue;
+          let sISO = it.date;
+          let eISO = it.endDate && it.endDate >= it.date ? it.endDate : it.date;
+          if (it.annual) {
+            const orig = parseISO(sISO);
+            const span = diffDays(sISO, eISO);
+            const adj = new Date(year, orig.getMonth(), orig.getDate());
+            sISO = toISO(adj);
+            eISO = toISO(addDays(adj, span));
+          }
+          const sD = parseISO(sISO), eD = parseISO(eISO);
+          if (eD.getFullYear() < year || sD.getFullYear() > year) continue;
+          const cur = new Date(Math.max(sD, new Date(year, 0, 1)));
+          const lim = new Date(Math.min(eD, new Date(year, 11, 31)));
+          while (cur <= lim) {
+            push(toISO(cur), it);
+            cur.setDate(cur.getDate() + 1);
+          }
+        }
+        return map;
+      }
+
+      /* =======================================================================
+         PARTICLE BURST ON TASK COMPLETION
+         ======================================================================= */
+      function spawnParticleBurst(x, y) {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('class', 'particle-burst');
+        svg.setAttribute('width', '60');
+        svg.setAttribute('height', '60');
+        svg.style.left = (x - 30) + 'px';
+        svg.style.top = (y - 30) + 'px';
+        for (let i = 0; i < 8; i++) {
+          const ang = (Math.PI * 2 * i) / 8;
+          const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          c.setAttribute('cx', '30'); c.setAttribute('cy', '30'); c.setAttribute('r', '2.5');
+          c.setAttribute('fill', '#00b8f0');
+          c.animate([
+            { transform: 'translate(0,0) scale(1)', opacity: 1 },
+            { transform: `translate(${Math.cos(ang) * 24}px, ${Math.sin(ang) * 24}px) scale(0)`, opacity: 0 }
+          ], { duration: 420, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
+          svg.appendChild(c);
+        }
+        document.body.appendChild(svg);
+        setTimeout(() => svg.remove(), 450);
+      }
+
+      /* =======================================================================
+         RENDER TIER 1: 3 SEMI-TRANSLUCENT DEADLINE HORIZON FRAMES
+         ======================================================================= */
+      const HORIZON_META = {
+        short: { title: 'SHORT-TERM', sub: 'NEXT 07 DAYS', addDays: 2, maxD: 7 },
+        medium: { title: 'MEDIUM-TERM', sub: 'NEXT 30 DAYS', addDays: 14, maxD: 30 },
+        long: { title: 'LONG-TERM', sub: 'NEXT 90 DAYS', addDays: 45, maxD: 90 }
+      };
+
+      function renderDeadlines() {
+        const now = new Date();
+        const tISO = toISO(now);
+        const active = state.items
+          .filter(i => !i.completed)
+          .map(i => ({ ...i, _eff: getEffectiveDate(i, tISO), _days: diffDays(tISO, getEffectiveDate(i, tISO)) }))
+          .sort((a, b) => a._days !== b._days ? a._days - b._days : (a.time || '99:99').localeCompare(b.time || '99:99'));
+
+        const buckets = {
+          short: active.filter(i => i._days <= 7),
+          medium: active.filter(i => i._days >= 8 && i._days <= 30),
+          long: active.filter(i => i._days >= 31 && i._days <= 90)
+        };
+
+        const grid = document.getElementById('deadlinesGrid');
+        grid.innerHTML = state.layout.horizonOrder.map(hKey => {
+          const meta = HORIZON_META[hKey];
+          const list = buckets[hKey];
+          const cardsHtml = list.length === 0
+            ? `<div class="hc-empty">CLEAR // NO ${meta.sub}</div>`
+            : list.map(it => {
+              const isOver = it._days < 0;
+              const urgPct = isOver ? 100 : Math.max(8, Math.min(100, Math.round((1 - it._days / meta.maxD) * 100)));
+              const urgCol = isOver || it.priority === 'Critical' ? '#f43f5e' : (it.priority === 'Priority' ? '#f59e0b' : '#00b8f0');
+              const prioCol = it.priority === 'Critical' ? '#f43f5e' : (it.priority === 'Priority' ? '#f59e0b' : '#00b8f0');
+              return `
+                <div class="dl-card ${isOver ? 'overdue' : ''}" data-date="${it._eff}" data-id="${it.id}">
+                  <div class="dl-row-top">
+                    <div class="comp-node" data-complete="${it.id}" title="Complete"></div>
+                    <span class="prio-diamond" style="color:${prioCol}">&#9670;</span>
+                    <div class="dl-title">${esc(it.title)}</div>
+                    <span class="cd-tag ${isOver ? 'overdue' : hKey}">${formatLiveCountdown(it, now)}</span>
+                  </div>
+                  <div class="dl-row-bot">
+                    <span class="dl-cat-meta">${it.category.toUpperCase()}${it.time ? ' · ' + it.time : ''}</span>
+                    <div class="urgency-track"><div class="urgency-fill" style="width:${urgPct}%;background:${urgCol}"></div></div>
+                  </div>
+                </div>
+              `;
+            }).join('');
+
+          return `
+            <div class="holo-frame horizon-card" data-horizon="${hKey}" draggable="${state.arrangeMode}">
+              <div class="hud-corners"><i></i><i></i><i></i><i></i></div>
+              <div class="hc-top-bar"></div>
+              <div class="hc-head">
+                <div class="hc-title-wrap">
+                  <span class="hc-title">${meta.title}</span>
+                  <span class="hc-sub">${meta.sub}</span>
+                  <span class="hc-badge">${list.length}</span>
+                </div>
+                <button class="hc-add-btn" data-hadd="${meta.addDays}" title="Add to ${meta.title}">+</button>
+              </div>
+              <div class="hc-list">${cardsHtml}</div>
+            </div>
+          `;
+        }).join('');
+
+        wireHorizonCardDrag();
+      }
+
+      /* =======================================================================
+         RENDER TIER 2: ZOOMED-IN OPERATIONAL WEEK + DRAG-AND-DROP RESCHEDULE
+         ======================================================================= */
+      function renderWeek() {
+        const now = new Date();
+        const tISO = toISO(now);
+        const mon = getMonday(now, state.weekOffset);
+        const sun = addDays(mon, 6);
+
+        document.getElementById('opWeekNum').textContent = pad(getISOWeek(mon));
+        document.getElementById('opWeekRange').textContent =
+          `${pad(mon.getDate())} ${MONTHS_S[mon.getMonth()]} — ${pad(sun.getDate())} ${MONTHS_S[sun.getMonth()]} ${sun.getFullYear()}`;
+
+        const map1 = buildDateMap(mon.getFullYear());
+        const map2 = sun.getFullYear() !== mon.getFullYear() ? buildDateMap(sun.getFullYear()) : map1;
+        const solarPct = Math.min(94, Math.max(18, ((now.getHours() * 60 + now.getMinutes()) / 1440) * 100));
+
+        let html = '';
+        for (let i = 0; i < 7; i++) {
+          const d = addDays(mon, i);
+          const iso = toISO(d);
+          const isTd = iso === tISO;
+          const items = ((d.getFullYear() === mon.getFullYear() ? map1[iso] : map2[iso]) || [])
+            .slice().sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
+
+          const listHtml = items.map(it => {
+            const col = it.priority === 'Critical' ? '#f43f5e' : (CAT_COLOR[it.category] || '#0095d9');
+            return `
+              <div class="week-item ${it.completed ? 'completed' : ''}" style="--item-col:${col}" draggable="true" data-drag-item="${it.id}" data-date="${iso}">
+                <div class="comp-node ${it.completed ? 'checked' : ''}" data-complete="${it.id}">${it.completed ? '&#10003;' : ''}</div>
+                <div class="wi-body">
+                  <div class="wi-title">${esc(it.title)}</div>
+                  <div class="wi-meta">${it.time ? it.time + ' · ' : ''}${it.category.toUpperCase()}</div>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+          html += `
+            <div class="day-col ${isTd ? 'is-today' : ''}" data-col-date="${iso}">
+              ${isTd ? `<div class="solar-beam" style="top:${solarPct.toFixed(1)}%"></div>` : ''}
+              <div class="dc-head">
+                <div>
+                  <div class="dc-day">${DAYS_S[i]}</div>
+                  <div class="dc-num">${pad(d.getDate())}</div>
+                </div>
+                ${isTd ? '<span class="live-pill">LIVE // TODAY</span>' : `<button class="dc-add" data-col-add="${iso}">+</button>`}
+              </div>
+              <div class="dc-list">${listHtml}</div>
+            </div>
+          `;
+        }
+        document.getElementById('weekGrid').innerHTML = html;
+        wireWeekDragDrop();
+      }
+
+      function wireWeekDragDrop() {
+        let draggedId = null;
+        document.querySelectorAll('.week-item').forEach(el => {
+          el.addEventListener('dragstart', (e) => {
+            draggedId = el.dataset.dragItem;
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', draggedId);
+          });
+        });
+        document.querySelectorAll('.day-col').forEach(col => {
+          col.addEventListener('dragover', (e) => {
+            if (!draggedId) return;
+            e.preventDefault();
+            col.classList.add('drop-target');
+          });
+          col.addEventListener('dragleave', () => col.classList.remove('drop-target'));
+          col.addEventListener('drop', (e) => {
+            e.preventDefault();
+            col.classList.remove('drop-target');
+            if (!draggedId) return;
+            const targetDate = col.dataset.colDate;
+            const it = state.items.find(x => x.id === draggedId);
+            if (it && it.date !== targetDate) {
+              const span = it.endDate && it.endDate >= it.date ? diffDays(it.date, it.endDate) : 0;
+              it.date = targetDate;
+              if (span > 0) it.endDate = toISO(addDays(parseISO(targetDate), span));
+              playSfx('snap');
+              saveState();
+              renderAll();
+              showToast('RESCHEDULED', `${it.title} → ${targetDate}`);
+            }
+            draggedId = null;
+          });
+        });
+      }
+
+      /* =======================================================================
+         RENDER TIER 3: BLURRY ANNUAL MATRIX PORTAL PREVIEW
+         ======================================================================= */
+      function renderPortalPreview() {
+        const y = state.matrixYear;
+        const tISO = todayISO();
+        const map = buildDateMap(y);
+        const count = state.items.filter(i => !i.completed && (i.annual || parseISO(i.date).getFullYear() === y)).length;
+        document.getElementById('portalSubTelemetry').textContent = `${count} SCHEDULED EVENTS // 12-MONTH OVERVIEW`;
+
+        let html = '';
+        for (let m = 0; m < 12; m++) {
+          const days = new Date(y, m + 1, 0).getDate();
+          let dots = '';
+          for (let d = 1; d <= days; d++) {
+            const iso = `${y}-${pad(m + 1)}-${pad(d)}`;
+            const arr = map[iso] || [];
+            let c = 'mini-dot';
+            if (iso === tISO) c += ' td';
+            else if (arr.some(x => !x.completed && x.priority === 'Critical')) c += ' crit';
+            else if (arr.length) c += ' ev';
+            dots += `<span class="${c}"></span>`;
+          }
+          html += `<div class="mini-m"><div class="mini-m-t">${MONTHS_S[m]}</div><div class="mini-m-d">${dots}</div></div>`;
+        }
+        document.getElementById('portalBlurGrid').innerHTML = html;
+      }
+
+      /* =======================================================================
+         RENDER LAYER 2: FULL-YEAR 12-MONTH MATRIX (12M / QUARTER / HEATMAP)
+         ======================================================================= */
+      function renderYearMatrix() {
+        const y = state.matrixYear;
+        const now = new Date();
+        const tISO = toISO(now);
+        document.getElementById('ymYearLabel').textContent = y;
+
+        const q = state.matrixQuery.trim().toLowerCase();
+        const filterFn = it => {
+          if (state.matrixCat !== 'All' && it.category !== state.matrixCat) return false;
+          if (q && !`${it.title} ${it.category} ${it.notes || ''}`.toLowerCase().includes(q)) return false;
+          return true;
+        };
+        const map = buildDateMap(y, filterFn);
+        const grid = document.getElementById('ymGrid');
+        grid.className = 'ym-grid' + (state.matrixView === 'quarter' ? ' view-quarter' : '');
+
+        const startM = state.matrixView === 'quarter' ? Math.floor(now.getMonth() / 3) * 3 : 0;
+        const endM = state.matrixView === 'quarter' ? startM + 3 : 12;
+        const frag = document.createDocumentFragment();
+
+        for (let m = startM; m < endM; m++) {
+          const card = document.createElement('div');
+          card.className = 'holo-frame ym-month' + (y === now.getFullYear() && m === now.getMonth() ? ' cur-m' : '');
+          const days = new Date(y, m + 1, 0).getDate();
+          const off = (new Date(y, m, 1).getDay() + 6) % 7;
+          let mCount = 0;
+          for (let d = 1; d <= days; d++) {
+            const iso = `${y}-${pad(m + 1)}-${pad(d)}`;
+            if (map[iso]) mCount += map[iso].length;
+          }
+
+          card.innerHTML = `
+            <div class="hud-corners"><i></i><i></i><i></i><i></i></div>
+            <div class="ym-m-head">
+              <span class="ym-m-name">${MONTHS[m]}</span>
+              ${mCount ? `<span class="ym-m-badge">${mCount}</span>` : ''}
+            </div>
+            <div class="ym-wk"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+          `;
+
+          const dGrid = document.createElement('div');
+          dGrid.className = 'ym-days';
+          for (let i = 0; i < off; i++) {
+            const e = document.createElement('div');
+            e.className = 'ym-day empty';
+            dGrid.appendChild(e);
+          }
+          for (let d = 1; d <= days; d++) {
+            const iso = `${y}-${pad(m + 1)}-${pad(d)}`;
+            const arr = map[iso] || [];
+            const cell = document.createElement('div');
+            cell.className = 'ym-day';
+            if (iso < tISO) cell.classList.add('past');
+            if (iso === tISO) cell.classList.add('is-today');
+            if (state.matrixView === 'heatmap' && arr.length > 0 && iso !== tISO) {
+              cell.classList.add(arr.length >= 3 ? 'heat-3' : arr.length === 2 ? 'heat-2' : 'heat-1');
+            }
+
+            const dots = state.matrixView !== 'heatmap'
+              ? arr.slice(0, 3).map(it => {
+                  const col = it.completed ? '#94a3b8' : (it.priority === 'Critical' ? '#f43f5e' : (it.priority === 'Priority' ? '#f59e0b' : (CAT_COLOR[it.category] || '#00b8f0')));
+                  return `<span class="ym-dot" style="background:${col}"></span>`;
+                }).join('')
+              : '';
+            cell.innerHTML = `<span>${d}</span>${dots ? `<div class="ym-dots">${dots}</div>` : ''}`;
+            cell.addEventListener('click', () => { playSfx('click'); openInspector(iso); });
+            cell.addEventListener('mouseenter', (e) => showTooltip(e, iso, arr));
+            cell.addEventListener('mousemove', moveTooltip);
+            cell.addEventListener('mouseleave', hideTooltip);
+            dGrid.appendChild(cell);
+          }
+          card.appendChild(dGrid);
+          frag.appendChild(card);
+        }
+        grid.innerHTML = '';
+        grid.appendChild(frag);
+      }
+
+      /* =======================================================================
+         CINEMATIC MOTION-GRAPHICS DIVE & ASCEND
+         ======================================================================= */
+      function sweepLaser(dir) {
+        const el = document.getElementById('laserScanline');
+        el.classList.remove('down', 'up');
+        void el.offsetWidth;
+        el.classList.add(dir);
+      }
+
+      function diveIntoYear() {
+        if (state.isDived || state.arrangeMode) return;
+        state.isDived = true;
+        document.getElementById('hexAperture').classList.add('expanding');
+        triggerWarp('dive');
+        playSfx('dive');
+        sweepLaser('down');
+        renderYearMatrix();
+        setTimeout(() => {
+          document.getElementById('spatialStage').classList.add('dived');
+        }, 90);
+      }
+
+      function ascendToDeck() {
+        if (!state.isDived) return;
+        state.isDived = false;
+        triggerWarp('ascend');
+        playSfx('ascend');
+        sweepLaser('up');
+        document.getElementById('spatialStage').classList.remove('dived');
+        setTimeout(() => document.getElementById('hexAperture').classList.remove('expanding'), 350);
+      }
+
+      /* =======================================================================
+         ARRANGEABLE MODULAR UI (PRESETS, DRAG ORDER, FREEFORM WINDOWS)
+         ======================================================================= */
+      function applyLayout() {
+        const deck = document.getElementById('commandDeck');
+        deck.classList.remove('layout-split', 'layout-freeform');
+        if (state.layout.preset === 'split') deck.classList.add('layout-split');
+        if (state.layout.preset === 'freeform') deck.classList.add('layout-freeform');
+
+        document.querySelectorAll('[data-preset]').forEach(b => {
+          b.classList.toggle('active', b.dataset.preset === state.layout.preset);
+        });
+
+        const missionEl = document.getElementById('modMission');
+        missionEl.classList.toggle('visible', !!state.layout.showMission);
+        document.getElementById('toggleMissionBtn').classList.toggle('active', !!state.layout.showMission);
+
+        // Apply module order
+        state.layout.moduleOrder.forEach(mKey => {
+          const el = deck.querySelector(`[data-mod="${mKey}"]`);
+          if (el) deck.appendChild(el);
+        });
+
+        // Apply collapsed states & freeform positions
+        deck.querySelectorAll('.deck-module').forEach(el => {
+          const k = el.dataset.mod;
+          const isCol = !!state.layout.collapsed[k];
+          el.classList.toggle('collapsed', isCol);
+          const btn = el.querySelector('.mod-collapse-btn');
+          if (btn) btn.textContent = isCol ? 'EXPAND' : 'MINIMIZE';
+
+          if (state.layout.preset === 'freeform') {
+            const pos = state.layout.freeformPos[k] || { x: 20, y: 20, w: 600, h: 200 };
+            el.style.left = pos.x + 'px';
+            el.style.top = pos.y + 'px';
+            el.style.width = pos.w + 'px';
+            el.style.height = isCol ? 'auto' : pos.h + 'px';
+            el.draggable = false;
+          } else {
+            el.style.left = ''; el.style.top = ''; el.style.width = ''; el.style.height = '';
+            el.draggable = state.arrangeMode;
+          }
+        });
+      }
+
+      function wireModuleDrag() {
+        const deck = document.getElementById('commandDeck');
+        let dragMod = null;
+
+        deck.querySelectorAll('.deck-module').forEach(mod => {
+          mod.addEventListener('dragstart', (e) => {
+            if (!state.arrangeMode || state.layout.preset === 'freeform') return;
+            if (e.target.closest('.horizon-card')) return;
+            dragMod = mod.dataset.mod;
+            e.dataTransfer.effectAllowed = 'move';
+          });
+          mod.addEventListener('dragover', (e) => {
+            if (!dragMod || dragMod === mod.dataset.mod) return;
+            e.preventDefault();
+            mod.classList.add('drag-over');
+          });
+          mod.addEventListener('dragleave', () => mod.classList.remove('drag-over'));
+          mod.addEventListener('drop', (e) => {
+            if (!dragMod || dragMod === mod.dataset.mod) return;
+            e.preventDefault();
+            mod.classList.remove('drag-over');
+            const arr = state.layout.moduleOrder;
+            const from = arr.indexOf(dragMod);
+            const to = arr.indexOf(mod.dataset.mod);
+            if (from > -1 && to > -1) {
+              arr.splice(to, 0, arr.splice(from, 1)[0]);
+              playSfx('snap');
+              saveState();
+              applyLayout();
+            }
+            dragMod = null;
+          });
+
+          // Freeform Hologram Drag & Resize
+          const chrome = mod.querySelector('.mod-chrome');
+          chrome.addEventListener('mousedown', (e) => {
+            if (state.layout.preset !== 'freeform' || e.target.closest('button')) return;
+            const k = mod.dataset.mod;
+            let zMax = 20;
+            deck.querySelectorAll('.deck-module').forEach(m => { zMax = Math.max(zMax, Number(m.style.zIndex || 10)); });
+            mod.style.zIndex = zMax + 1;
+
+            const startX = e.clientX, startY = e.clientY;
+            const origX = parseInt(mod.style.left || 0, 10);
+            const origY = parseInt(mod.style.top || 0, 10);
+
+            const onMove = (ev) => {
+              const nx = Math.max(0, Math.round((origX + ev.clientX - startX) / 10) * 10);
+              const ny = Math.max(0, Math.round((origY + ev.clientY - startY) / 10) * 10);
+              mod.style.left = nx + 'px';
+              mod.style.top = ny + 'px';
+              state.layout.freeformPos[k].x = nx;
+              state.layout.freeformPos[k].y = ny;
+            };
+            const onUp = () => {
+              window.removeEventListener('mousemove', onMove);
+              window.removeEventListener('mouseup', onUp);
+              saveState();
+            };
+            window.addEventListener('mousemove', onMove);
+            window.addEventListener('mouseup', onUp);
+          });
+
+          const resizer = mod.querySelector('.resize-handle');
+          resizer.addEventListener('mousedown', (e) => {
+            if (state.layout.preset !== 'freeform') return;
+            e.stopPropagation();
+            const k = mod.dataset.mod;
+            const startX = e.clientX, startY = e.clientY;
+            const origW = mod.offsetWidth, origH = mod.offsetHeight;
+            const onMove = (ev) => {
+              const nw = Math.max(300, Math.round((origW + ev.clientX - startX) / 10) * 10);
+              const nh = Math.max(120, Math.round((origH + ev.clientY - startY) / 10) * 10);
+              mod.style.width = nw + 'px';
+              mod.style.height = nh + 'px';
+              state.layout.freeformPos[k].w = nw;
+              state.layout.freeformPos[k].h = nh;
+            };
+            const onUp = () => {
+              window.removeEventListener('mousemove', onMove);
+              window.removeEventListener('mouseup', onUp);
+              saveState();
+            };
+            window.addEventListener('mousemove', onMove);
+            window.addEventListener('mouseup', onUp);
+          });
+        });
+      }
+
+      function wireHorizonCardDrag() {
+        let dragH = null;
+        document.querySelectorAll('.horizon-card').forEach(card => {
+          card.addEventListener('dragstart', (e) => {
+            if (!state.arrangeMode) return;
+            e.stopPropagation();
+            dragH = card.dataset.horizon;
+          });
+          card.addEventListener('dragover', (e) => {
+            if (!dragH || dragH === card.dataset.horizon) return;
+            e.preventDefault();
+            e.stopPropagation();
+            card.classList.add('card-drag-over');
+          });
+          card.addEventListener('dragleave', () => card.classList.remove('card-drag-over'));
+          card.addEventListener('drop', (e) => {
+            if (!dragH || dragH === card.dataset.horizon) return;
+            e.preventDefault();
+            e.stopPropagation();
+            card.classList.remove('card-drag-over');
+            const arr = state.layout.horizonOrder;
+            const f = arr.indexOf(dragH), t = arr.indexOf(card.dataset.horizon);
+            if (f > -1 && t > -1) {
+              arr.splice(t, 0, arr.splice(f, 1)[0]);
+              playSfx('snap');
+              saveState();
+              renderDeadlines();
+            }
+            dragH = null;
+          });
+        });
+      }
+
+      /* =======================================================================
+         ATMOSPHERE MAGNETIC PILL SWITCH
+         ======================================================================= */
+      function setAtmosphere(atmo) {
+        state.atmosphere = atmo;
+        document.documentElement.dataset.atmosphere = atmo;
+        const btns = Array.from(document.querySelectorAll('#atmoSwitch .mag-opt'));
+        const activeBtn = btns.find(b => b.dataset.atmo === atmo) || btns[0];
+        btns.forEach(b => b.classList.toggle('active', b === activeBtn));
+        const thumb = document.getElementById('atmoThumb');
+        thumb.style.width = activeBtn.offsetWidth + 'px';
+        thumb.style.transform = `translateX(${activeBtn.offsetLeft - 3}px)`;
+        saveState();
+      }
+
+      /* =======================================================================
+         FOCUS TIMER (BIO-TEMPORAL CORE POPOVER)
+         ======================================================================= */
+      let focusTotal = 25 * 60, focusLeft = 25 * 60, focusTimer = null;
+      function updateFocusUI() {
+        const m = Math.floor(focusLeft / 60), s = focusLeft % 60;
+        document.getElementById('focusTimerText').textContent = `${pad(m)}:${pad(s)}`;
+        const circ = 314.16;
+        document.getElementById('focusArc').style.strokeDashoffset = (circ * (1 - focusLeft / focusTotal)).toFixed(2);
+      }
+
+      /* =======================================================================
+         DAY INSPECTOR & DATA DRAWER
+         ======================================================================= */
+      function closeAllOverlays() {
+        document.getElementById('inspectorDrawer').classList.remove('open');
+        document.getElementById('dataDrawer').classList.remove('open');
+        document.getElementById('focusPopover').classList.remove('open');
+        document.getElementById('scrim').classList.remove('open');
+      }
+
+      function openInspector(iso, editIt = null) {
+        closeAllOverlays();
+        state.selectedDate = iso;
+        const d = parseISO(iso);
+        const delta = diffDays(todayISO(), iso);
+        const rel = delta === 0 ? 'TODAY' : delta > 0 ? `T-${delta} DAYS` : `${Math.abs(delta)} DAYS AGO`;
+        document.getElementById('drawerTitle').textContent = `${DAYS_S[(d.getDay() + 6) % 7]} · ${pad(d.getDate())} ${MONTHS_S[d.getMonth()]} ${d.getFullYear()}`;
+        document.getElementById('drawerSub').textContent = `${rel} // ISO W${pad(getISOWeek(d))} // NODE STATUS: ACTIVE`;
+        renderDrawerItems();
+        if (editIt) populateForm(editIt); else resetForm(iso);
+        document.getElementById('scrim').classList.add('open');
+        document.getElementById('inspectorDrawer').classList.add('open');
+      }
+
+      function renderDrawerItems() {
+        if (!state.selectedDate) return;
+        const y = parseISO(state.selectedDate).getFullYear();
+        const arr = buildDateMap(y)[state.selectedDate] || [];
+        const wrap = document.getElementById('drawerItems');
+        if (!arr.length) {
+          wrap.innerHTML = `<div class="hc-empty" style="padding:10px 0;">NO ENTRIES FOR THIS DATE</div>`;
+          return;
+        }
+        wrap.innerHTML = arr.map(it => {
+          const energyCol = it.priority === 'Critical' ? '#e11d48' : (it.priority === 'Priority' ? '#d97706' : '#0099cc');
+          const prioCls = it.priority === 'Critical' ? 'crit' : (it.priority === 'Priority' ? 'prio' : '');
+          const prioLbl = it.priority === 'Priority' ? 'HIGH' : it.priority.toUpperCase();
+          return `
+            <div class="di-card ${it.completed ? 'completed' : ''}" style="--di-energy:${energyCol}">
+              <div class="di-top">
+                <div class="comp-node ${it.completed ? 'checked' : ''}" data-complete="${it.id}">${it.completed ? '&#10003;' : ''}</div>
+                <div class="di-t">${esc(it.title)}</div>
+              </div>
+              <div class="di-meta">
+                <span class="holo-pill">[${it.category.toUpperCase()}]</span>
+                <span class="holo-pill ${prioCls}">[${prioLbl}]</span>
+                ${it.time ? `<span class="holo-pill">[${it.time}]</span>` : ''}
+                ${it.annual ? `<span class="holo-pill">[&#8635; ANNUAL]</span>` : ''}
+              </div>
+              ${it.notes ? `<div class="di-notes">${esc(it.notes)}</div>` : ''}
+              <div class="di-btns">
+                <button class="mini-act" data-edit="${it.id}">
+                  <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 2l3 3-9 9H2v-3l9-9z"/></svg>
+                  EDIT
+                </button>
+                <button class="mini-act del" data-del="${it.id}">
+                  <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 4h10M6 4V2h4v2M5 4v9h6V4"/></svg>
+                  PURGE
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function syncCustomFormControls() {
+        const prio = document.getElementById('fPriority').value || 'Standard';
+        document.querySelectorAll('#prioBar .prio-seg').forEach(b => b.classList.toggle('active', b.dataset.prio === prio));
+
+        const cat = document.getElementById('fCategory').value || 'Work';
+        document.querySelectorAll('#catGrid .cat-chip').forEach(b => b.classList.toggle('active', b.dataset.cat === cat));
+
+        const isAnn = document.getElementById('fAnnual').checked;
+        const rail = document.getElementById('annualRail');
+        rail.classList.toggle('active', isAnn);
+        rail.setAttribute('aria-checked', String(isAnn));
+        document.getElementById('annualRailText').textContent = isAnn ? 'CYCLE: ANNUAL LOCK' : 'CYCLE: SINGLE EXECUTION';
+      }
+
+      function resetForm(iso) {
+        document.getElementById('entryForm').reset();
+        document.getElementById('fId').value = '';
+        document.getElementById('fDate').value = iso || todayISO();
+        document.getElementById('fPriority').value = 'Standard';
+        document.getElementById('fCategory').value = 'Work';
+        document.getElementById('fAnnual').checked = false;
+        syncCustomFormControls();
+        document.getElementById('formModeLbl').textContent = 'CREATE NEW NODE';
+        document.getElementById('formSaveBtn').innerHTML = '&#9656; SAVE ENTRY &#9666;';
+        document.getElementById('formCancelBtn').style.display = 'none';
+      }
+
+      function populateForm(it) {
+        document.getElementById('fId').value = it.id;
+        document.getElementById('fTitle').value = it.title;
+        document.getElementById('fDate').value = it.date;
+        document.getElementById('fEndDate').value = it.endDate || '';
+        document.getElementById('fTime').value = it.time || '';
+        document.getElementById('fPriority').value = it.priority || 'Standard';
+        document.getElementById('fCategory').value = it.category || 'Work';
+        document.getElementById('fAnnual').checked = !!it.annual;
+        document.getElementById('fNotes').value = it.notes || '';
+        syncCustomFormControls();
+        document.getElementById('formModeLbl').textContent = 'EDIT NODE TELEMETRY';
+        document.getElementById('formSaveBtn').innerHTML = '&#9656; UPDATE NODE &#9666;';
+        document.getElementById('formCancelBtn').style.display = 'inline-flex';
+      }
+
+      function openDataDrawer() {
+        closeAllOverlays();
+        document.getElementById('scrim').classList.add('open');
+        document.getElementById('dataDrawer').classList.add('open');
+        const inp = document.getElementById('globalSearchInput');
+        inp.value = '';
+        renderGlobalSearch('');
+        setTimeout(() => inp.focus(), 50);
+      }
+
+      function renderGlobalSearch(q) {
+        const query = q.trim().toLowerCase();
+        const list = state.items
+          .filter(i => !query || `${i.title} ${i.category} ${i.notes || ''}`.toLowerCase().includes(query))
+          .sort((a, b) => a.date.localeCompare(b.date))
+          .slice(0, 14);
+        document.getElementById('globalSearchResults').innerHTML = list.length
+          ? list.map(i => `
+              <div class="dl-card" data-sdate="${i.date}">
+                <div class="dl-row-top">
+                  <div class="dl-title">${esc(i.title)}</div>
+                  <span class="cd-tag short">${i.date}</span>
+                </div>
+              </div>
+            `).join('')
+          : `<div class="hc-empty" style="padding:12px 0;">NO MATCHING ENTRIES</div>`;
+      }
+
+      /* =======================================================================
+         TOOLTIP & TOASTS
+         ======================================================================= */
+      const ttEl = document.getElementById('holoTooltip');
+      function showTooltip(e, iso, arr) {
+        if (!arr || !arr.length) return;
+        ttEl.innerHTML = `<div class="tt-h">${iso}</div>` + arr.slice(0, 5).map(i =>
+          `<div class="tt-r"><span style="color:${CAT_COLOR[i.category] || '#00b8f0'}">&#9670;</span><span>${esc(i.title)}</span></div>`
+        ).join('');
+        ttEl.classList.add('visible');
+        moveTooltip(e);
+      }
+      function moveTooltip(e) {
+        if (!ttEl.classList.contains('visible')) return;
+        let x = e.clientX + 14, y = e.clientY + 14;
+        const r = ttEl.getBoundingClientRect();
+        if (x + r.width > window.innerWidth - 10) x = e.clientX - r.width - 14;
+        if (y + r.height > window.innerHeight - 10) y = e.clientY - r.height - 14;
+        ttEl.style.left = x + 'px'; ttEl.style.top = y + 'px';
+      }
+      function hideTooltip() { ttEl.classList.remove('visible'); }
+
+      function showToast(title, msg) {
+        const t = document.createElement('div');
+        t.className = 'toast';
+        t.innerHTML = `<div class="toast-t">${esc(title)}</div><div class="toast-m">${esc(msg)}</div>`;
+        document.getElementById('toastStack').appendChild(t);
+        setTimeout(() => t.remove(), 3200);
+      }
+
+      /* =======================================================================
+         MASTER RENDER & CRUD
+         ======================================================================= */
+      function renderAll() {
+        updateLedStatus();
+        renderDeadlines();
+        renderWeek();
+        renderPortalPreview();
+        if (state.isDived) renderYearMatrix();
+        if (document.getElementById('inspectorDrawer').classList.contains('open')) renderDrawerItems();
+      }
+
+      function toggleComplete(id, ev) {
+        const it = state.items.find(x => x.id === id);
+        if (!it) return;
+        it.completed = !it.completed;
+        if (it.completed && ev) spawnParticleBurst(ev.clientX, ev.clientY);
+        playSfx('complete');
+        saveState();
+        renderAll();
+      }
+
+      /* =======================================================================
+         EVENT WIRING
+         ======================================================================= */
+      // Optical scanner lens tracking on Blurry Portal
+      const portalLens = document.getElementById('portalLens');
+      document.getElementById('portalInner').addEventListener('mousemove', (e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        portalLens.style.setProperty('--lx', `${e.clientX - r.left}px`);
+        portalLens.style.setProperty('--ly', `${e.clientY - r.top}px`);
+      });
+      document.getElementById('portalInner').addEventListener('click', diveIntoYear);
+      document.getElementById('radialYearGauge').addEventListener('click', () => state.isDived ? ascendToDeck() : diveIntoYear());
+      document.getElementById('ascendBtn').addEventListener('click', ascendToDeck);
+
+      // Atmosphere Switch
+      document.getElementById('atmoSwitch').addEventListener('click', (e) => {
+        const btn = e.target.closest('.mag-opt');
+        if (!btn) return;
+        playSfx('click');
+        setAtmosphere(btn.dataset.atmo);
+      });
+
+      // Arrange UI Mode
+      function toggleArrange(force) {
+        state.arrangeMode = typeof force === 'boolean' ? force : !state.arrangeMode;
+        document.body.classList.toggle('arrange-mode', state.arrangeMode);
+        document.getElementById('arrangeToggleBtn').classList.toggle('active', state.arrangeMode);
+        playSfx('click');
+        applyLayout();
+        renderDeadlines();
+      }
+      document.getElementById('arrangeToggleBtn').onclick = () => toggleArrange();
+      document.getElementById('doneArrangeBtn').onclick = () => toggleArrange(false);
+      document.querySelectorAll('[data-preset]').forEach(btn => {
+        btn.onclick = () => {
+          state.layout.preset = btn.dataset.preset;
+          playSfx('snap');
+          saveState();
+          applyLayout();
+        };
+      });
+      document.getElementById('toggleMissionBtn').onclick = () => {
+        state.layout.showMission = !state.layout.showMission;
+        playSfx('click');
+        saveState();
+        applyLayout();
+      };
+      document.getElementById('resetLayoutBtn').onclick = () => {
+        state.layout = structuredClone(defaultLayout);
+        playSfx('snap');
+        saveState();
+        applyLayout();
+        renderDeadlines();
+        showToast('LAYOUT RESET', 'Restored default Command Deck.');
+      };
+      document.querySelectorAll('.mod-collapse-btn').forEach(btn => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const k = btn.dataset.collapse;
+          state.layout.collapsed[k] = !state.layout.collapsed[k];
+          playSfx('click');
+          saveState();
+          applyLayout();
+        };
+      });
+
+      // Mission Scratchpad
+      const mInput = document.getElementById('missionInput');
+      mInput.addEventListener('input', () => { state.missionText = mInput.value; saveState(); });
+
+      // Sound Toggle
+      document.getElementById('soundToggleBtn').onclick = (e) => {
+        state.soundEnabled = !state.soundEnabled;
+        e.currentTarget.classList.toggle('active', state.soundEnabled);
+        saveState();
+        if (state.soundEnabled) playSfx('click');
+      };
+
+      // Bio-Temporal Core Focus Popover
+      document.getElementById('ledCoreBtn').onclick = () => {
+        playSfx('click');
+        const pop = document.getElementById('focusPopover');
+        const willOpen = !pop.classList.contains('open');
+        closeAllOverlays();
+        if (willOpen) {
+          pop.classList.add('open');
+          document.getElementById('scrim').classList.add('open');
+        }
+      };
+      document.getElementById('closeFocusBtn').onclick = closeAllOverlays;
+      document.querySelectorAll('[data-fmin]').forEach(b => {
+        b.onclick = () => {
+          clearInterval(focusTimer); focusTimer = null;
+          document.getElementById('focusPlayBtn').textContent = 'START';
+          focusTotal = Number(b.dataset.fmin) * 60;
+          focusLeft = focusTotal;
+          updateFocusUI();
+          playSfx('click');
+        };
+      });
+      document.getElementById('focusPlayBtn').onclick = (e) => {
+        playSfx('click');
+        if (focusTimer) {
+          clearInterval(focusTimer); focusTimer = null;
+          e.currentTarget.textContent = 'START';
+        } else {
+          e.currentTarget.textContent = 'PAUSE';
+          focusTimer = setInterval(() => {
+            if (focusLeft > 0) { focusLeft--; updateFocusUI(); }
+            else {
+              clearInterval(focusTimer); focusTimer = null;
+              document.getElementById('focusPlayBtn').textContent = 'START';
+              playSfx('complete');
+              showToast('FOCUS CYCLE COMPLETE', 'Temporal focus session finished.');
+            }
+          }, 1000);
+        }
+      };
+      document.getElementById('focusResetBtn').onclick = () => {
+        clearInterval(focusTimer); focusTimer = null;
+        document.getElementById('focusPlayBtn').textContent = 'START';
+        focusLeft = focusTotal;
+        updateFocusUI();
+      };
+
+      // Week Navigation
+      document.getElementById('prevWeekBtn').onclick = () => { playSfx('click'); state.weekOffset--; renderWeek(); };
+      document.getElementById('todayWeekBtn').onclick = () => { playSfx('click'); state.weekOffset = 0; renderWeek(); };
+      document.getElementById('nextWeekBtn').onclick = () => { playSfx('click'); state.weekOffset++; renderWeek(); };
+
+      // Year Matrix Controls
+      document.getElementById('ymPrevYear').onclick = () => { playSfx('click'); state.matrixYear--; renderYearMatrix(); renderPortalPreview(); };
+      document.getElementById('ymNextYear').onclick = () => { playSfx('click'); state.matrixYear++; renderYearMatrix(); renderPortalPreview(); };
+      document.getElementById('ymViewGroup').onclick = (e) => {
+        const b = e.target.closest('.pill-btn');
+        if (!b) return;
+        playSfx('click');
+        state.matrixView = b.dataset.view;
+        document.querySelectorAll('#ymViewGroup .pill-btn').forEach(x => x.classList.toggle('active', x === b));
+        renderYearMatrix();
+      };
+      document.getElementById('ymCatGroup').onclick = (e) => {
+        const b = e.target.closest('.pill-btn');
+        if (!b) return;
+        playSfx('click');
+        state.matrixCat = b.dataset.cat;
+        document.querySelectorAll('#ymCatGroup .pill-btn').forEach(x => x.classList.toggle('active', x === b));
+        renderYearMatrix();
+      };
+      document.getElementById('ymSearchInput').oninput = (e) => { state.matrixQuery = e.target.value; renderYearMatrix(); };
+
+      // Delegated Clicks (Deadlines, Week, Inspector, Search)
+      document.getElementById('deadlinesGrid').addEventListener('click', (e) => {
+        const add = e.target.closest('[data-hadd]');
+        if (add) { playSfx('click'); openInspector(toISO(addDays(new Date(), Number(add.dataset.hadd)))); document.getElementById('fTitle').focus(); return; }
+        const cmp = e.target.closest('[data-complete]');
+        if (cmp) { e.stopPropagation(); toggleComplete(cmp.dataset.complete, e); return; }
+        const card = e.target.closest('.dl-card');
+        if (card) { playSfx('click'); openInspector(card.dataset.date); }
+      });
+
+      document.getElementById('weekGrid').addEventListener('click', (e) => {
+        const cmp = e.target.closest('[data-complete]');
+        if (cmp) { e.stopPropagation(); toggleComplete(cmp.dataset.complete, e); return; }
+        const add = e.target.closest('[data-col-add]');
+        if (add) { e.stopPropagation(); playSfx('click'); openInspector(add.dataset.colAdd); document.getElementById('fTitle').focus(); return; }
+        const col = e.target.closest('.day-col');
+        if (col) { playSfx('click'); openInspector(col.dataset.colDate); }
+      });
+
+      document.getElementById('drawerItems').addEventListener('click', (e) => {
+        const cmp = e.target.closest('[data-complete]');
+        if (cmp) { toggleComplete(cmp.dataset.complete, e); return; }
+        const ed = e.target.closest('[data-edit]');
+        if (ed) { const it = state.items.find(x => x.id === ed.dataset.edit); if (it) populateForm(it); return; }
+        const del = e.target.closest('[data-del]');
+        if (del) {
+          state.items = state.items.filter(x => x.id !== del.dataset.del);
+          playSfx('click'); saveState(); renderAll();
+          showToast('ENTRY DELETED', 'Removed from temporal matrix.');
+        }
+      });
+
+      document.getElementById('entryForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = document.getElementById('fId').value;
+        const payload = {
+          id: id || 'rk_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+          title: document.getElementById('fTitle').value.trim(),
+          date: document.getElementById('fDate').value,
+          endDate: document.getElementById('fEndDate').value || '',
+          time: document.getElementById('fTime').value || '',
+          priority: document.getElementById('fPriority').value,
+          category: document.getElementById('fCategory').value,
+          annual: document.getElementById('fAnnual').checked,
+          notes: document.getElementById('fNotes').value.trim(),
+          completed: false
+        };
+        if (!payload.title || !payload.date) return;
+        if (id) {
+          const idx = state.items.findIndex(x => x.id === id);
+          if (idx > -1) { payload.completed = state.items[idx].completed; state.items[idx] = payload; }
+        } else {
+          state.items.push(payload);
+        }
+        playSfx('complete');
+        saveState();
+        state.selectedDate = payload.date;
+        resetForm(payload.date);
+        renderAll();
+        showToast(id ? 'ENTRY UPDATED' : 'ENTRY SAVED', payload.title);
+      });
+
+      document.getElementById('newEntryBtn').onclick = () => { playSfx('click'); openInspector(todayISO()); document.getElementById('fTitle').focus(); };
+      document.getElementById('dataDrawerBtn').onclick = () => { playSfx('click'); openDataDrawer(); };
+      document.getElementById('closeInspectorBtn').onclick = closeAllOverlays;
+      document.getElementById('closeDataBtn').onclick = closeAllOverlays;
+      document.getElementById('scrim').onclick = closeAllOverlays;
+      document.getElementById('formCancelBtn').onclick = () => resetForm(state.selectedDate);
+
+      // Custom Sci-Fi Form Control Listeners
+      document.getElementById('prioBar').addEventListener('click', (e) => {
+        const b = e.target.closest('.prio-seg');
+        if (!b) return;
+        playSfx('click');
+        document.getElementById('fPriority').value = b.dataset.prio;
+        syncCustomFormControls();
+      });
+
+      document.getElementById('catGrid').addEventListener('click', (e) => {
+        const b = e.target.closest('.cat-chip');
+        if (!b) return;
+        playSfx('click');
+        document.getElementById('fCategory').value = b.dataset.cat;
+        syncCustomFormControls();
+      });
+
+      const annualRail = document.getElementById('annualRail');
+      const toggleAnnual = () => {
+        playSfx('snap');
+        const cb = document.getElementById('fAnnual');
+        cb.checked = !cb.checked;
+        syncCustomFormControls();
+      };
+      annualRail.addEventListener('click', toggleAnnual);
+      annualRail.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleAnnual(); } });
+
+      document.querySelectorAll('.quick-chips .q-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          playSfx('click');
+          if (btn.dataset.qdate !== undefined) {
+            document.getElementById('fDate').value = toISO(addDays(new Date(), Number(btn.dataset.qdate)));
+          }
+          if (btn.dataset.qtime !== undefined) {
+            document.getElementById('fTime').value = btn.dataset.qtime;
+          }
+        });
+      });
+
+      /* =======================================================================
+         CINEMATIC BOOT SEQUENCE (1.3s, SKIPPABLE) & INITIALIZATION
+         ======================================================================= */
+      let booted = false;
+      function finishBoot() {
+        if (booted) return;
+        booted = true;
+        document.getElementById('bootOverlay').classList.add('done');
+        sweepLaser('down');
+        document.getElementById('appShell').classList.add('revealed');
+        setTimeout(() => setAtmosphere(state.atmosphere), 60);
+      }
+      document.getElementById('bootOverlay').addEventListener('click', finishBoot);
+
+      window.onload = () => {
+        initCanvas();
+        drawCanvas();
+        loadState();
+        document.getElementById('soundToggleBtn').classList.toggle('active', state.soundEnabled);
+        mInput.value = state.missionText;
+        wireModuleDrag();
+        applyLayout();
+        updateTelemetry();
+        updateFocusUI();
+        renderAll();
+
+        setInterval(updateTelemetry, 100);
+        setInterval(renderDeadlines, 30000);
+        setTimeout(finishBoot, 1300);
+      };
+
+      /* =======================================================================
+         IBEX VOICE ASSISTANT INTERNAL HOOKS
+         ======================================================================= */
+      function flashHorizonForEntry(entry) {
+        if (!entry || !entry.date) return;
+        const d = diffDays(todayISO(), getEffectiveDate(entry, todayISO()));
+        let hKey = null;
+        if (d <= 7) hKey = 'short';
+        else if (d <= 30) hKey = 'medium';
+        else if (d <= 90) hKey = 'long';
+        if (!hKey) return;
+        const card = document.querySelector(`.horizon-card[data-horizon="${hKey}"]`);
+        if (card) {
+          card.classList.remove('ibex-flash-highlight');
+          void card.offsetWidth;
+          card.classList.add('ibex-flash-highlight');
+          setTimeout(() => card.classList.remove('ibex-flash-highlight'), 1600);
+        }
+      }
+
+      window.__PLANNER_HOOKS__ = {
+        addEntry(entry, opts = {}) {
+          if (!entry || !entry.title || !entry.date) return;
+          const normalized = {
+            id: entry.id || 'rk_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+            title: String(entry.title).trim(),
+            date: String(entry.date).trim(),
+            endDate: entry.endDate || '',
+            time: entry.time || '',
+            category: CAT_COLOR[entry.category] ? entry.category : 'Personal',
+            priority: ['Standard', 'Priority', 'Critical'].includes(entry.priority) ? entry.priority : 'Standard',
+            annual: Boolean(entry.annual),
+            notes: entry.notes || '',
+            completed: Boolean(entry.completed)
+          };
+          state.items.push(normalized);
+          saveState(Boolean(opts.fromBackend));
+          renderAll();
+          flashHorizonForEntry(normalized);
+          playSfx('complete');
+          showToast('IBEX // ENTRY LOGGED', `${normalized.title} (${normalized.date}${normalized.time ? ' ' + normalized.time : ''})`);
+        },
+        replaceAllEntries(entries, opts = {}) {
+          if (!Array.isArray(entries)) return;
+          state.items = entries;
+          saveState(Boolean(opts.fromBackend));
+          renderAll();
+        },
+        getEntries() {
+          return state.items;
+        },
+        applySettings(settings) {
+          if (!settings || typeof settings !== 'object') return;
+          if (settings.atmosphere) {
+            state.atmosphere = settings.atmosphere;
+            setAtmosphere(state.atmosphere);
+          }
+          if (typeof settings.soundEnabled === 'boolean') {
+            state.soundEnabled = settings.soundEnabled;
+            document.getElementById('soundToggleBtn').classList.toggle('active', state.soundEnabled);
+          }
+          if (typeof settings.missionText === 'string') {
+            state.missionText = settings.missionText;
+            mInput.value = state.missionText;
+          }
+          if (settings.layout) {
+            state.layout = { ...structuredClone(defaultLayout), ...settings.layout };
+            applyLayout();
+          }
+          renderAll();
+        },
+        getCategories() {
+          return Object.keys(CAT_COLOR);
+        },
+        getPriorities() {
+          return ['Standard', 'Priority', 'Critical'];
+        }
+      };
+    })();
+  </script>
+
+  <!-- IBEX // Holographic Voice Assistant Overlay -->
+  <div id="ibex-overlay" class="ibex-overlay ibex-hidden" aria-hidden="true">
+    <canvas id="ibex-hologram-canvas"></canvas>
+    <div id="ibex-hud-layer">
+      <div class="ibex-emitter-ring">
+        <svg viewBox="0 0 120 120" class="ibex-timer-svg">
+          <circle class="ibex-timer-track" cx="60" cy="60" r="54"></circle>
+          <circle id="ibex-timer-progress" class="ibex-timer-progress" cx="60" cy="60" r="54"></circle>
+        </svg>
+        <span id="ibex-timer-label">10.0s</span>
+      </div>
+      <div id="ibex-status-pill" class="ibex-glass-pill">
+        <span class="ibex-led-dot"></span>
+        <span id="ibex-status-text">IBEX // STANDBY</span>
+      </div>
+      <div id="ibex-caption-bar" class="ibex-glass-pill ibex-caption-hidden"></div>
+      <button id="ibex-dismiss-btn" class="ibex-tactical-btn">SHUT DOWN [ESC]</button>
+    </div>
+  </div>
+
+  <!-- Persistent floating voice trigger when Ibex is in standby -->
+  <button id="ibex-wake-fab" class="ibex-wake-fab" title="Activate Ibex (or say 'Hey Ibex' / Ctrl+Shift+I)">
+    <span class="ibex-fab-ring"></span>
+    <span class="ibex-fab-label">IBEX</span>
+  </button>
+
+  <script type="module" src="./js/ibex-bridge.js"></script>
+</body>
+</html>
