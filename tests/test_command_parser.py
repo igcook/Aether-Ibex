@@ -32,6 +32,20 @@ def test_doctor_appointment_next_week_monday_at_1530():
     assert cmd.entry["completed"] is False
 
 
+def test_doctor_appointment_next_week_on_thursday_at_12():
+    # Sunday 2026-12-20 -> next week Thursday is 2026-12-24
+    sunday = datetime(2026, 12, 20, 19, 24, 0)
+    cmd = parse_command(
+        "Add a doctor's appointment next week on thursday at 12", now=sunday
+    )
+    assert cmd.intent == "ADD_ENTRY"
+    assert cmd.entry is not None
+    assert cmd.entry["date"] == "2026-12-24"
+    assert cmd.entry["time"] == "12:00"
+    assert cmd.entry["title"] == "Doctor's appointment"
+    assert cmd.entry["category"] == "Clinical"
+
+
 def test_schedule_thesis_review_tomorrow_at_9_am():
     # Tomorrow from 2026-06-10 is 2026-06-11
     cmd = parse_command("schedule thesis review tomorrow at 9 am", now=REF_NOW)

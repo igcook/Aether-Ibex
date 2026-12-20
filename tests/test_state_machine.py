@@ -310,3 +310,68 @@ def test_shutdown_voice_command_dematerializes(tmp_path: Path):
         "state": "DEMATERIALIZE",
         "reason": "user_command",
     }
+
+
+def test_hey_ibex_stt_wake_ignores_hey_jarvis_and_wakes_on_hey_ibex(tmp_path: Path):
+    ctrl, _, wake, _, clock, events = _make_controller(
+        tmp_path,
+        transcripts=["Hey Jarvis", "Hey Ibex"],
+    )
+    wake.enable_stt_wake_fallback = True
+
+    # 1. Saying "Hey Jarvis" must NOT wake Ibex
+    for _ in range(SPEECH_START_FRAMES + 3):
+        clock.advance(0.08)
+        ctrl.process_frame(SPEECH_FRAME)
+    for _ in range(6):
+        clock.advance(0.08)
+        ctrl.process_frame(SILENT_FRAME)
+    assert ctrl.state == IbexController.STANDBY
+
+    # 2. Saying "Hey Ibex" wakes Ibex and enters MATERIALIZE
+    for _ in range(SPEECH_START_FRAMES + 3):
+        clock.advance(0.08)
+        ctrl.process_frame(SPEECH_FRAME)
+    for _ in range(6):
+        clock.advance(0.08)
+        ctrl.process_frame(SILENT_FRAME)
+    assert ctrl.state == IbexController.MATERIALIZE
+    assert events[-1]["type"] == "IBEX_STATE"
+    assert events[-1]["state"] == "MATERIALIZE"
+
+
+def test_rms_fallback_captures_speech_when_vad_returns_zero(tmp_path: Path):
+    ctrl, storage, wake, stt, clock, _ = _make_controller(
+        tmp_path,
+        transcripts=["Add a doctor's appointment next week on thursday at 12"],
+        wall=datetime(2026, 12, 20, 19, 24, 0),
+    )
+    wake.enable_stt_wake_fallback = True
+    wake.vad_score = 0.0  # Simulate broken/silent Silero VAD
+
+    ctrl.trigger_manual()
+    ctrl.process_frame(SILENT_FRAME)
+    ctrl.on_speech_finished()
+    clock.advance(0.08)
+    ctrl.process_frame(SILENT_FRAME)
+    clock.advance(ECHO_TAIL_SEC + 0.05)
+    ctrl.process_frame(SILENT_FRAME)
+    assert ctrl.state == IbexController.ACTIVE_WINDOW
+
+    # Speak with loud RMS frames even though vad_score is 0.0
+    for _ in range(SPEECH_START_FRAMES + 4):
+        clock.advance(0.08)
+        ctrl.process_frame(SPEECH_FRAME)
+    assert ctrl.in_speech is True
+
+    for _ in range(SILENCE_END_FRAMES):
+        clock.advance(0.08)
+        ctrl.process_frame(SILENT_FRAME)
+
+    assert stt.calls == 1
+    entries = storage.load_entries()
+    assert len(entries) == 1
+    assert entries[0]["title"] == "Doctor's appointment"
+    assert entries[0]["date"] == "2026-12-24"
+    assert entries[0]["time"] == "12:00"
+

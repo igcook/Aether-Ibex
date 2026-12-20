@@ -201,6 +201,14 @@ def _pre_normalize_text(text: str, now: datetime) -> str:
     s = re.sub(r"\bat\s+([01]?\d|2[0-3])\s+([0-5]\d)\b", r"at \1:\2", s, flags=re.IGNORECASE)
     s = re.sub(r"\bat\s+([01]?\d|2[0-3])([0-5]\d)\b", r"at \1:\2", s, flags=re.IGNORECASE)
 
+    # 7. Bare "at <hour>" without minutes or am/pm (e.g. "at 12" -> "at 12:00")
+    s = re.sub(
+        r"\bat\s+([01]?\d|2[0-3])\b(?!\s*(?::|\d|a\.?m\.?|p\.?m\.?))",
+        r"at \1:00",
+        s,
+        flags=re.IGNORECASE,
+    )
+
     return s
 
 
