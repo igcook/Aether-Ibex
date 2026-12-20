@@ -360,14 +360,33 @@ class IbexController:
     def _finalize_utterance(self, now: float) -> None:
         self.emit({"type": "IBEX_SPEECH_STATUS", "status": "TRANSCRIBING"})
 
-        if self.utterance_frames:
-            pcm = np.concatenate(self.utterance_frames).astype(np.float32) / 32768.0
+        frames = list(self.utterance_frames)
+        self.utterance_frames.clear()
+        self.in_speech = False
+        self.speech_streak = 0
+        self.silence_streak = 0
+
+        if frames:
+            pcm = np.concatenate(frames).astype(np.float32) / 32768.0
         else:
             pcm = np.zeros(0, dtype=np.float32)
 
         transcript = ""
         if self.stt_engine is not None and pcm.size > 0:
-            transcript = self.stt_engine.transcribe(pcm)
+            try:
+                transcript = self.stt_engine.transcribe(pcm)
+            except Exception as exc:
+                logger.exception("STT transcription failed: %s", exc)
+                self.emit(
+                    {
+                        "type": "IBEX_FEEDBACK",
+                        "level": "warn",
+                        "transcript": "",
+                        "message": "Speech engine error — please try again.",
+                    }
+                )
+                self._enter_active_window(now, timeout_sec=ACTIVE_TIMEOUT_SEC)
+                return
 
         logger.info("Active utterance transcript: %r", transcript)
         parsed = parse_command(transcript, now=self._wall_clock())
