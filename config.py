@@ -14,6 +14,9 @@ FRONTEND_DIR = BASE_DIR / "frontend"
 ASSETS_DIR = BASE_DIR / "assets"
 MODELS_DIR = ASSETS_DIR / "models"
 AUDIO_DIR = ASSETS_DIR / "audio"
+ICONS_DIR = ASSETS_DIR / "icons"
+ICON_ICO = ICONS_DIR / "ibex.ico"
+ICON_PNG = ICONS_DIR / "ibex.png"
 
 APPDATA_DIR = Path(os.environ.get("APPDATA", Path.home())) / "IbexPlanner"
 APPDATA_DIR.mkdir(parents=True, exist_ok=True)

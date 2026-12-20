@@ -19,7 +19,7 @@ from backend.audio_io import AudioCaptureStream
 from backend.bridge import JsApi, emit_to_frontend
 from backend.state_machine import IbexController
 from backend.storage import PlannerStorage
-from config import APPDATA_DIR, ASSETS_DIR, FRONTEND_DIR
+from config import APPDATA_DIR, ASSETS_DIR, FRONTEND_DIR, ICON_ICO
 
 # Prevent crashes in pythonw.exe / PyInstaller --windowed when libraries write to stdout/stderr
 if sys.stdout is None:
@@ -121,7 +121,99 @@ def create_static_wsgi_app(
     return app
 
 
+def _set_windows_app_user_model_id() -> None:
+    """Give Ibex its own Windows Taskbar identity instead of grouping under pythonw.exe."""
+    if sys.platform != "win32":
+        return
+    try:
+        import ctypes
+
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
+            "Aether.IbexPlanner.RK2038"
+        )
+    except Exception as exc:
+        logger.debug("SetCurrentProcessExplicitAppUserModelID skipped: %s", exc)
+
+
+def _apply_windows_window_icon(window: object, ico_path: Path = ICON_ICO) -> None:
+    """Set the Windows titlebar, Taskbar, and Alt-Tab icon while the app is running."""
+    if sys.platform != "win32" or not ico_path.is_file():
+        return
+    ico_str = str(ico_path.resolve())
+
+    # 1. Try WinForms native Form.Icon (used by pywebview edgechromium on Windows)
+    try:
+        native = getattr(window, "native", None)
+        if native is not None:
+            import System.Drawing  # type: ignore
+
+            def _set_form_icon() -> None:
+                native.Icon = System.Drawing.Icon(ico_str)
+
+            if getattr(native, "InvokeRequired", False):
+                import System  # type: ignore
+
+                native.Invoke(System.Action(_set_form_icon))
+            else:
+                _set_form_icon()
+    except Exception as exc:
+        logger.debug("WinForms Icon assignment skipped: %s", exc)
+
+    # 2. Also apply via Win32 WM_SETICON (ICON_SMALL + ICON_BIG) with 64-bit safe ctypes
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        user32 = ctypes.windll.user32
+        user32.LoadImageW.argtypes = [
+            wintypes.HINSTANCE,
+            wintypes.LPCWSTR,
+            wintypes.UINT,
+            ctypes.c_int,
+            ctypes.c_int,
+            wintypes.UINT,
+        ]
+        user32.LoadImageW.restype = ctypes.c_void_p
+        user32.FindWindowW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR]
+        user32.FindWindowW.restype = wintypes.HWND
+        user32.SendMessageW.argtypes = [
+            wintypes.HWND,
+            wintypes.UINT,
+            wintypes.WPARAM,
+            ctypes.c_void_p,
+        ]
+        user32.SendMessageW.restype = ctypes.c_ssize_t
+
+        hwnd = None
+        native = getattr(window, "native", None)
+        if native is not None and hasattr(native, "Handle"):
+            try:
+                hwnd = int(native.Handle.ToInt64())
+            except Exception:
+                hwnd = None
+        if not hwnd:
+            title = getattr(window, "title", "AETHER // RK-2038 — IBEX")
+            hwnd = user32.FindWindowW(None, title)
+
+        if hwnd:
+            IMAGE_ICON = 1
+            LR_LOADFROMFILE = 0x00000010
+            WM_SETICON = 0x0080
+            ICON_SMALL = 0
+            ICON_BIG = 1
+
+            hicon_small = user32.LoadImageW(None, ico_str, IMAGE_ICON, 16, 16, LR_LOADFROMFILE)
+            hicon_big = user32.LoadImageW(None, ico_str, IMAGE_ICON, 256, 256, LR_LOADFROMFILE)
+            if hicon_small:
+                user32.SendMessageW(hwnd, WM_SETICON, ICON_SMALL, hicon_small)
+            if hicon_big:
+                user32.SendMessageW(hwnd, WM_SETICON, ICON_BIG, hicon_big)
+    except Exception as exc:
+        logger.debug("Win32 WM_SETICON skipped: %s", exc)
+
+
 def main() -> None:
+    _set_windows_app_user_model_id()
     import webview
 
     storage = PlannerStorage()
@@ -210,9 +302,14 @@ def main() -> None:
     runtime["window"] = window
     window.events.closed += on_closed
 
+    def on_shown() -> None:
+        _apply_windows_window_icon(window)
+
     def on_loaded() -> None:
+        _apply_windows_window_icon(window)
         threading.Thread(target=init_voice_pipeline, name="IbexInit", daemon=True).start()
 
+    window.events.shown += on_shown
     window.events.loaded += on_loaded
 
     gui_backend = "edgechromium" if sys.platform == "win32" else None

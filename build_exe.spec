@@ -70,6 +70,7 @@ exe = EXE(
     [],
     exclude_binaries=True,
     name="IbexPlanner",
+    icon="assets/icons/ibex.ico",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

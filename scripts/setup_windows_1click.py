@@ -36,6 +36,8 @@ def main() -> int:
 
     desktop = Path(os.environ.get("USERPROFILE", Path.home())) / "Desktop"
     shortcut_path = desktop / "Ibex Planner.lnk"
+    icon_path = root / "assets" / "icons" / "ibex.ico"
+    icon_clause = f"$s.IconLocation = '{icon_path},0'; " if icon_path.exists() else ""
 
     ps_script = (
         "$ws = New-Object -ComObject WScript.Shell; "
@@ -43,6 +45,7 @@ def main() -> int:
         f"$s.TargetPath = '{target}'; "
         f"$s.Arguments = '{arguments}'; "
         f"$s.WorkingDirectory = '{workdir}'; "
+        f"{icon_clause}"
         "$s.WindowStyle = 1; "
         "$s.Description = 'AETHER // RK-2038 — IBEX'; "
         "$s.Save()"
