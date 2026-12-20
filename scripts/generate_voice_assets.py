@@ -107,18 +107,32 @@ def try_edge_tts(out_dir: Path) -> bool:
     except ImportError:
         return False
 
-    print("[voice] Using edge-tts backend (en-US-AndrewNeural)...")
+    voices = ("en-GB-RyanNeural", "en-US-AndrewNeural")
+    print(f"[voice] Using edge-tts backend ({voices[0]})...")
 
     async def _run() -> bool:
         with tempfile.TemporaryDirectory() as tmp:
-            for filename, text in PHRASES.items():
+            for idx, (filename, text) in enumerate(PHRASES.items()):
+                if idx > 0:
+                    await asyncio.sleep(0.8)
                 mp3_path = Path(tmp) / f"{filename}.mp3"
                 wav_path = out_dir / filename
-                communicate = edge_tts.Communicate(text, voice="en-US-AndrewNeural", rate="+2%")
-                await communicate.save(str(mp3_path))
-                if not _decode_mp3_to_wav(mp3_path, wav_path):
+                succeeded = False
+                for attempt in range(3):
+                    voice = voices[min(attempt, len(voices) - 1)]
+                    try:
+                        communicate = edge_tts.Communicate(text, voice=voice, rate="+0%")
+                        await communicate.save(str(mp3_path))
+                        if mp3_path.exists() and mp3_path.stat().st_size > 200:
+                            if _decode_mp3_to_wav(mp3_path, wav_path):
+                                print(f"  Generated {filename} ({voice}, {wav_path.stat().st_size:,} bytes)")
+                                succeeded = True
+                                break
+                    except Exception as exc:
+                        print(f"  [retry {attempt + 1}/3] {filename} ({voice}): {exc}", file=sys.stderr)
+                        await asyncio.sleep(1.5)
+                if not succeeded:
                     return False
-                print(f"  Generated {filename}")
         return True
 
     try:
@@ -126,6 +140,34 @@ def try_edge_tts(out_dir: Path) -> bool:
     except Exception as exc:
         print(f"[voice] edge-tts failed: {exc}", file=sys.stderr)
         return False
+
+
+def try_windows_sapi_powershell(out_dir: Path) -> bool:
+    """Zero-dependency offline Windows SAPI5 TTS via PowerShell System.Speech."""
+    if sys.platform != "win32":
+        return False
+    print("[voice] Using built-in Windows SAPI5 (PowerShell System.Speech)...")
+    for filename, text in PHRASES.items():
+        wav_path = out_dir / filename
+        safe_text = text.replace("'", "''")
+        safe_path = str(wav_path).replace("'", "''")
+        ps = (
+            "Add-Type -AssemblyName System.Speech; "
+            "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
+            "$s.Rate = 0; "
+            f"$s.SetOutputToWaveFile('{safe_path}'); "
+            f"$s.Speak('{safe_text}'); "
+            "$s.Dispose()"
+        )
+        res = subprocess.run(
+            ["powershell", "-NoProfile", "-WindowStyle", "Hidden", "-Command", ps],
+            capture_output=True,
+            text=True,
+        )
+        if res.returncode != 0 or not wav_path.exists() or wav_path.stat().st_size <= 44:
+            return False
+        print(f"  Generated {filename} ({wav_path.stat().st_size:,} bytes)")
+    return True
 
 
 def try_pyttsx3(out_dir: Path) -> bool:
@@ -208,7 +250,7 @@ def main() -> int:
     out_dir = root / "assets" / "audio"
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    for backend in (try_kokoro, try_edge_tts, try_pyttsx3, try_espeak):
+    for backend in (try_kokoro, try_edge_tts, try_windows_sapi_powershell, try_pyttsx3, try_espeak):
         if backend(out_dir):
             print("[voice] Voice assets generated successfully.")
             return 0
